@@ -133,11 +133,18 @@ const lines = tw ? U.$$('.tw-line', tw).map(line => {
   };
   return { line, b: lay('b'), p: lay('p') };
 }) : [];
-let twTop = 0, twH = 1, twPin = 1, twF = 60, twLast = -1;
+let twTop = 0, twH = 1, twPin = 1, twF = 60, twLast = -1, twReady = false;
+/* where line two's pink letters come to rest, in em below their blue twins, and how small they get */
+const DROP = 1.0, PS = 0.56;
 if (lines.length === 2) {
+  /* line two's push: one wave along the line that lifts, sways and tilts the letters, the same for both copies */
   let r = 77;
   const rnd = () => { r = (r * 16807) % 2147483647; return r / 2147483647; };
-  lines.forEach(L => { L.kick = L.b.map(() => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]); L.jit = L.b.map(() => [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5]); });
+  const L1 = lines[1], n = L1.b.length;
+  L1.kick = L1.b.map((l, i) => {
+    const ph = TAU * 1.1 * i / Math.max(1, n - 1) + 0.8, j = [rnd() - 0.5, rnd() - 0.5, rnd() - 0.5];
+    return [0.16 * Math.cos(ph) + 0.05 * j[0], -(0.26 + 0.08 * Math.sin(ph)) + 0.04 * j[1], -12 * Math.cos(ph) + 5 * j[2]];
+  });
 }
 const setL = (l, x, y, rot, op, sc) => {
   l.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)' + (rot ? ' rotate(' + rot.toFixed(1) + 'deg)' : '') + (sc !== 1 ? ' scale(' + sc.toFixed(3) + ')' : '');
@@ -152,15 +159,19 @@ function twRender(p) {
     const dy = (1 - ap) * 0.45 * F + wave;
     setL(l, -off, dy, 0, ap, 1); setL(L0.p[i], off, dy, 0, ap, 1);
   });
-  /* line two: one push for both, then each relaxes under its own flow */
+  /* line two: one push for both copies. Then blue springs back into its word, while pink drops letter by letter,
+     left to right, and comes to rest below as a smaller copy, each letter under its blue twin */
+  const n1 = L1.b.length;
   L1.b.forEach((l, i) => {
-    const ap = sm(0.3, 0.4, p - i * 0.004), k = L1.kick[i], g = L1.tgt[i], e = sm(0.45, 0.52, p);
-    const kx = k[0] * 1.1 * F, ky = k[1] * 0.9 * F, kr = k[2] * 50;
+    const ap = sm(0.3, 0.4, p - i * 0.004), k = L1.kick[i], e = sm(0.45, 0.52, p);
+    const kx = k[0] * F, ky = k[1] * F, kr = k[2];
     let bx = kx * e, by = ky * e, br = kr * e, px = bx, py = by, pr = br, ps = 1;
     if (p > 0.54) {
-      const t = clamp((p - 0.54) / 0.3), d = Math.exp(-4 * t) * Math.cos(7 * t) * (1 - sm(0.85, 1, t)), q = sm(0, 1, t);
+      const t = clamp((p - 0.54) / 0.3), d = Math.exp(-4 * t) * Math.cos(7 * t) * (1 - sm(0.85, 1, t));
       bx = kx * d; by = ky * d; br = kr * d;
-      px = lerp(kx, g[0], q); py = lerp(ky, g[1], q); pr = lerp(kr, g[2], q); ps = 1 - 0.4 * q;
+      const u = clamp((t - 0.5 * i / Math.max(1, n1 - 1)) / 0.45), f = Math.min(1, u / 0.7), s = sm(0, 0.7, u);
+      const hop = u > 0.7 ? 0.07 * F * Math.sin(Math.PI * (u - 0.7) / 0.3) : 0;
+      px = kx * (1 - s); py = lerp(ky, DROP * F, f * f) - hop; pr = kr * (1 - s); ps = 1 - (1 - PS) * sm(0.1, 0.7, u);
     }
     const dy = (1 - ap) * 0.45 * F;
     setL(l, bx, by + dy, br, ap, 1); setL(L1.p[i], px, py + dy, pr, ap, ps);
@@ -176,23 +187,7 @@ U.onMeasure((y, vh) => {
   if (lines.length === 2) {
     twTop = U.docY(tw); twH = tw.offsetHeight; twPin = vh - 62;
     twF = parseFloat(getComputedStyle(lines[0].line).fontSize) || 60;
-    lines.forEach(L => {
-      L.home = L.b.map(l => [l.offsetLeft + l.offsetWidth / 2, l.offsetTop + l.offsetHeight / 2]);
-      /* pink letters fall under their word into a small heap of type: a wide row, a short row on top */
-      const ws = [...new Set(L.b.map(l => l.parentNode))];
-      L.tgt = [];
-      ws.forEach(w => {
-        const ids = L.b.map((l, i) => l.parentNode === w ? i : -1).filter(i => i >= 0);
-        const cx = ids.reduce((a, i) => a + L.home[i][0], 0) / ids.length, cy = ids.reduce((a, i) => a + L.home[i][1], 0) / ids.length;
-        const ord = ids.slice().sort((a, b) => L.jit[a][1] - L.jit[b][1]), nb = Math.ceil(ord.length * 0.62), sp = 0.4 * twF;
-        ord.forEach((i, k) => {
-          const up = k >= nb, n = up ? ord.length - nb : nb, kk = up ? k - nb : k, j = L.jit[i];
-          const x = cx + (kk - (n - 1) / 2) * sp + j[0] * 0.07 * twF, y = cy + (up ? 0.9 : 1.2) * twF + j[1] * 0.05 * twF;
-          L.tgt[i] = [x - L.home[i][0], y - L.home[i][1], j[2] * (up ? 80 : 44)];
-        });
-      });
-    });
-    twLast = -1;
+    twReady = true; twLast = -1;
   }
 });
 U.onScroll((y, vh) => {
@@ -212,7 +207,7 @@ U.onScroll((y, vh) => {
     e.flat = false;
     e.path.setAttribute('d', edgePath(A, y * 0.0035 + e.i * 1.7));
   });
-  if (lines.length === 2 && lines[1].tgt) {
+  if (twReady) {
     const p = U.RM ? 1 : clamp((y + 62 - twTop) / Math.max(1, twH - twPin));
     if (Math.abs(p - twLast) > 0.0003) { twLast = p; twRender(p); }
   }

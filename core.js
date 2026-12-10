@@ -118,7 +118,7 @@ U.box = (w, h, pad = 14) => {
 /* redraw on resize (width changes only) and on theme changes */
 const redraws = [];
 U.onRedraw = f => { redraws.push(f); };
-U.redraw = () => { for (const f of redraws) f(); };
+U.redraw = () => { for (const f of redraws) { try { f(); } catch (e) { console.error(e); } } };
 let lastW = innerWidth, pend = false;
 addEventListener('resize', () => {
   if (pend || innerWidth === lastW) return;

@@ -119,7 +119,7 @@ if (story && stage && cv && blocks.length === 6) {
   }
   function ring(ctx, r, color, width, dash) {
     ctx.strokeStyle = color; ctx.lineWidth = width; ctx.setLineDash(dash || []);
-    ctx.beginPath(); ctx.arc(L.cx, L.cy, r, 0, TAU); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(L.cx, L.cy, Math.max(0, r), 0, TAU); ctx.stroke(); ctx.setLineDash([]);
   }
   function rrect(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
 

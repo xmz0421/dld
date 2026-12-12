@@ -75,12 +75,14 @@ if (story && stage && cv && blocks.length === 6) {
 
   /* layout: on wide screens the figure sits to the right of the cards */
   function layout() {
+    // Resize can request a redraw before the next scroll measurement.
+    wide = innerWidth >= 900;
     G = U.fit(cv, 1.75);
     const { w, h } = G;
     let x0 = 0, x1 = w;
     if (wide) { const m = Math.max(28, (w - 1180) / 2 + 28); x0 = m + 420 + 36; x1 = w - m; }
     const bw = x1 - x0;
-    const R = wide ? Math.min(bw * 0.25, h * 0.2) : Math.min(w * 0.27, h * 0.19);
+    const R = Math.max(1, wide ? Math.min(bw * 0.25, h * 0.2) : Math.min(w * 0.27, h * 0.19));
     const cx = (x0 + x1) / 2, cy = h * (wide ? 0.45 : 0.42);
     L = { x0, x1, bw, R, cx, cy, w, h, fs: wide ? 13.5 : 12 };
     L.dx0 = -cx / R - 0.2; L.dx1 = (w - cx) / R + 0.2; L.dy0 = -(h - cy) / R - 0.2; L.dy1 = cy / R + 0.2;
@@ -370,10 +372,8 @@ if (story && stage && cv && blocks.length === 6) {
     return n - 1 + (yr - a[n - 1]) / (a[n - 1] - a[n - 2]);
   }
   U.onMeasure(() => {
-    const was = wide;
-    wide = innerWidth >= 900;
     const r = cv.getBoundingClientRect();
-    if (!G || was !== wide || Math.abs(r.width - G.w) > 0.5 || Math.abs(r.height - G.h) > 0.5) { layout(); if (U.RM || !raf) draw(); }
+    if (!G || wide !== (innerWidth >= 900) || Math.abs(r.width - G.w) > 0.5 || Math.abs(r.height - G.h) > 0.5) { layout(); if (U.RM || !raf) draw(); }
     top = U.docY(story); bottom = top + story.offsetHeight; stageH = stage.offsetHeight;
     anchors = blocks.map((b, k) => {
       if (wide) return U.docY(b) + b.offsetHeight / 2;
@@ -410,7 +410,6 @@ if (story && stage && cv && blocks.length === 6) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
   U.onRedraw(() => { snapped = -9; layout(); draw(); U.kick(); });
 
-  wide = innerWidth >= 900;
   layout();
   for (let i = 0; i < 90; i++) pStep(1 / 60, 0, false);
   draw();

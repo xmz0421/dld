@@ -1,6 +1,6 @@
 {
 'use strict';
-/* Page motion: reveals on entry, counters, liquid edges between the colour fields, the header's progress dot
+/* Page motion: reveals on entry, liquid edges between the colour fields, the header's progress dot
    and current section, and the interstitial "Same predictions, different dynamics". Without motion, every
    piece rests in its final state. */
 const U = window.DLDU;
@@ -41,20 +41,16 @@ U.$$('.jobs, .fix, .parts, .tiles, .lims, .idgrid, .pgrid, .papg, .trio').forEac
   reveal(g);
 });
 
-/* the three numbers count up; the zero is checked digit by digit */
-const tiles = U.$('.tiles');
-if (tiles) {
-  const bigs = U.$$('.tile .big', tiles).map(b => ({ node: b.firstChild, to: parseInt(b.firstChild.nodeValue, 10) })).filter(b => !isNaN(b.to));
-  if (!U.RM) bigs.forEach(b => { b.node.nodeValue = '0'; });
-  reveal(tiles, () => {
-    const t0 = performance.now();
-    const f = now => {
-      const t = clamp((now - t0) / 1400), e = 1 - Math.pow(1 - t, 3);
-      bigs.forEach(b => { b.node.nodeValue = b.to > 0 ? String(Math.round(b.to * e)) : (t < 0.72 ? String(Math.floor(Math.random() * 10)) : '0'); });
-      if (t < 1) requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
-  });
+/* A miniature of the benchmark in the same row and bin order as the full grid. */
+const miniGrid = U.$('.t-b .mini');
+if (miniGrid && U.D) {
+  U.D.nlb.forEach((row, i) => row.cells.forEach((cell, j) => {
+    if (!cell) return;
+    U.svg('rect', {
+      x: 1 + j * 8 + (j >= 4 ? 6 : 0), y: 1 + i * 8, width: 4.8, height: 4.8, rx: 1.3,
+      fill: cell.lead ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 1.15
+    }, miniGrid);
+  }));
 }
 
 /* bars grow, benchmark cells pop in */

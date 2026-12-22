@@ -34,7 +34,7 @@ U.$$('.shead h2').forEach(h => {
   });
   reveal(h);
 });
-U.$$('.shead .lede, .half, .map, .explorer, .strip, .galbar, .quad, .quadctl, .lznote, .versus').forEach(e => { e.classList.add('rv'); reveal(e); });
+U.$$('.shead .lede, .half, .map, .explorer, .strip, .galbar, .versus').forEach(e => { e.classList.add('rv'); reveal(e); });
 U.$$('.conds, .scope, .parts, .lims, .idgrid, .pgrid, .papg').forEach(g => {
   g.classList.add('rvg');
   Array.from(g.children).forEach((c, i) => c.style.setProperty('--i', i));
@@ -93,8 +93,8 @@ function edgePath(A, ph) {
 }
 
 /* ---------------------------------------------------------------- header: current section, progress dot */
-const navA = U.$$('.nav a'), dot = U.$('.brand circle'), nite = U.$('#identify');
-let niteTop = 0, niteBot = 0;
+const navA = U.$$('.nav a'), dot = U.$('.brand circle'), vit = U.$('#vit');
+let vitTop = 0, vitO = -1;                      // the window on the flip-flop opens as it comes in
 let navT = [], docH = 1, lastDot = '';
 
 /* ---------------------------------------------------------------- Same predictions, different dynamics */
@@ -166,7 +166,7 @@ function twRender(p) {
 U.onMeasure((y, vh) => {
   navT = navA.map(a => { const t = U.$(a.getAttribute('href')); return t ? U.docY(t) : Infinity; });
   if (say) { sayTop = U.docY(say); sayH = say.offsetHeight; }
-  if (nite) { niteTop = U.docY(nite); niteBot = niteTop + nite.offsetHeight; }
+  if (vit) vitTop = U.docY(vit);
   docH = document.documentElement.scrollHeight;
   edges.forEach(e => { e.top = U.docY(e.sec); });
   if (lines.length === 2) {
@@ -183,7 +183,10 @@ U.onScroll((y, vh) => {
     const a = -Math.PI / 4 + TAU * clamp(y / Math.max(1, docH - vh)), key = (15 + 11 * Math.cos(a)).toFixed(2) + ',' + (15 + 11 * Math.sin(a)).toFixed(2);
     if (key !== lastDot) { lastDot = key; const [cx, cy] = key.split(','); dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); }
   }
-  if (nite) U.setNight('identify', y + 31 >= niteTop && y + 31 <= niteBot);
+  if (vit) {
+    const o = U.RM ? 1 : 1 - Math.pow(1 - clamp((y + vh * 0.97 - vitTop) / (vh * 0.42)), 2.2);
+    if (Math.abs(o - vitO) > 0.0005) { vitO = o; vit.style.setProperty('--o', o.toFixed(4)); }
+  }
   if (say && !U.RM) {
     const p = clamp((y + vh * 0.86 - sayTop) / (sayH + vh * 0.3)), k2 = Math.round(p * sayK.length);
     if (k2 !== sayN) { sayN = k2; sayK.forEach((w, i) => w.classList.toggle('on', i < k2)); }
@@ -203,8 +206,5 @@ U.onScroll((y, vh) => {
     if (Math.abs(p - twLast) > 0.0003) { twLast = p; twRender(p); }
   }
 });
-const blend = () => { if (tw) tw.dataset.blend = U.dark ? 'screen' : 'multiply'; };
-U.onRedraw(blend);
-blend();
 U.measure();
 }

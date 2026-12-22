@@ -17,7 +17,7 @@ if (hero && cv && sk && box && handle) {
   const PHI = [0.3, 1.35, 2.4, 3.45, 4.5, 5.55];
   const rate = (x, y, j) => { const v = 2.3 * (Math.cos(PHI[j]) * x + Math.sin(PHI[j]) * y) - 0.5; return v > 20 ? v : Math.log1p(Math.exp(v)); };
   const RMAX = Math.log1p(Math.exp(1.8));
-  const { GREEN, TANG, W, halo, dot, trail, cycle, path, maths } = U.lit;
+  const { GREEN, TANG, INK, halo, dot, trail, cycle, path, maths } = U.pen;
 
   const S = U.silk(sk, { onRestore: () => { S.fit(); start(); } });
   let G = null, V = null, raf = 0, last = 0, onScreen = true;
@@ -89,6 +89,12 @@ if (hero && cv && sk && box && handle) {
     if (up <= 0) return ok;
     ctx.globalAlpha = up;
     const zx = Math.cos(th), zy = Math.sin(th), L = V.R * 0.46;
+    /* letters give way to the names of the models under the ring */
+    const name = (s, x, y, c) => {
+      const k = 1 - U.smooth(-6, 8, y - V.cy - V.R) * (1 - U.smooth(200, 236, Math.abs(x - dx)));
+      if (k < 0.02) return;
+      ctx.globalAlpha = up * k; halo(ctx, s, x, y, c, maths); ctx.globalAlpha = up;
+    };
     if (cut) {
       trail(ctx, A, R, th);
       const p = [A[0] + zx * R, A[1] - zy * R], v = fA(zx, zy), l = R * 0.42;
@@ -96,9 +102,9 @@ if (hero && cv && sk && box && handle) {
       halo(ctx, 'F', p[0] + v[0] * l * 0.55 + zx * 17, p[1] - v[1] * l * 0.55 - zy * 17, GREEN(1), maths);
       dot(ctx, p[0], p[1]);
       const r = Math.exp(-K * cut.time), q = [B[0] + r * cut.x * R, B[1] - r * cut.y * R], q0 = [B[0] + cut.x * R, B[1] - cut.y * R];
-      ctx.strokeStyle = W(0.75); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+      ctx.strokeStyle = INK(0.7); ctx.lineWidth = 2.2; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(q0[0], q0[1]); ctx.lineTo(q[0], q[1]); ctx.stroke();
-      ctx.fillStyle = '#0c0d1c'; ctx.beginPath(); ctx.arc(q0[0], q0[1], 4.5, 0, TAU); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(q0[0], q0[1], 4.5, 0, TAU); ctx.fill(); ctx.stroke();
       halo(ctx, 'rest', B[0] + 14, B[1] + 18, GREEN(U.smooth(1.2, 2, cut.time)), { size: 14 });
       dot(ctx, q[0], q[1]);
     } else {
@@ -106,15 +112,15 @@ if (hero && cv && sk && box && handle) {
       const px = A[0] + zx * R, py = A[1] - zy * R, v = fA(zx, zy);
       if (px < dx) {
         U.arrow(ctx, px, py, px + v[0] * L, py - v[1] * L, GREEN(1), 2.6, 12);
-        halo(ctx, 'F', px + v[0] * L * 0.55 + zx * 18, py - v[1] * L * 0.55 - zy * 18, GREEN(1), maths);
+        name('F', px + v[0] * L * 0.55 + zx * 18, py - v[1] * L * 0.55 - zy * 18, GREEN(1));
       } else {
         const f = fB(zx, zy), u = [v[0] - f[0], v[1] - f[1]], fx = px + f[0] * L, fy = py - f[1] * L;
-        ctx.setLineDash([2, 5]); ctx.strokeStyle = W(0.6); ctx.lineWidth = 1.4;
+        ctx.setLineDash([2, 5]); ctx.strokeStyle = INK(0.5); ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + v[0] * L, py - v[1] * L); ctx.stroke(); ctx.setLineDash([]);
         U.arrow(ctx, px, py, fx, fy, GREEN(1), 2.6, 12);
         U.arrow(ctx, fx, fy, fx + u[0] * L, fy - u[1] * L, TANG(1), 2.6, 12);
-        halo(ctx, 'F', (px + fx) / 2 - f[1] * 19, (py + fy) / 2 - f[0] * 19, GREEN(1), maths);
-        halo(ctx, 'u', fx + u[0] * L * 0.5 - u[1] * 13, fy - u[1] * L * 0.5 - u[0] * 13, TANG(1), maths);
+        name('F', (px + fx) / 2 - f[1] * 19, (py + fy) / 2 - f[0] * 19, GREEN(1));
+        name('u', fx + u[0] * L * 0.5 - u[1] * 13, fy - u[1] * L * 0.5 - u[0] * 13, TANG(1));
       }
       dot(ctx, px, py);
     }
@@ -133,9 +139,9 @@ if (hero && cv && sk && box && handle) {
     if (!g) return;
     const { ctx, w, h } = g, mid = h / 2, amp = (h / 2 - 3) / 1.5, n = 120;
     ctx.clearRect(0, 0, w + 1, h + 1);
-    ctx.strokeStyle = W(0.26); ctx.lineWidth = 1; ctx.setLineDash([1, 4]);
+    ctx.strokeStyle = INK(0.28); ctx.lineWidth = 1; ctx.setLineDash([1, 4]);
     ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(w, mid); ctx.stroke(); ctx.setLineDash([]);
-    for (const [c, a, lw] of [[1, 0.42, 1.4], [0, 1, 1.9]]) {
+    for (const [c, a, lw] of [[1, 0.4, 1.4], [0, 1, 1.9]]) {
       ctx.strokeStyle = TANG(a); ctx.lineWidth = lw; ctx.lineJoin = 'round';
       ctx.beginPath();
       for (let i = 0; i <= n; i++) {
@@ -147,7 +153,7 @@ if (hero && cv && sk && box && handle) {
       ctx.stroke();
     }
     const val = model && !cut ? K * Math.cos(th) - OM * Math.sin(th) : 0;
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(clamp(cursor() * (w - 5), 3, w - 4), mid - val * amp, 3, 0, TAU); ctx.fill();
+    ctx.fillStyle = INK(1); ctx.beginPath(); ctx.arc(clamp(cursor() * (w - 5), 3, w - 4), mid - val * amp, 3, 0, TAU); ctx.fill();
   }
   function rTrace(g, model) {
     if (!g) return;
@@ -156,13 +162,14 @@ if (hero && cv && sk && box && handle) {
     for (let i = 0; i < n; i++) {
       const z = zAt((now - (i + 0.5) / n) * WIN, model);
       for (let j = 0; j < rows; j++) {
-        ctx.fillStyle = 'rgba(134,161,255,' + (0.06 + 0.94 * clamp(rate(z[0], z[1], j) / RMAX)).toFixed(3) + ')';
+        const k = 0.05 + 0.9 * clamp(rate(z[0], z[1], j) / RMAX);     // opaque, so that neighbours can overlap without a seam
+        ctx.fillStyle = 'rgb(' + Math.round(255 - 210 * k) + ',' + Math.round(255 - 164 * k) + ',255)';
         ctx.fillRect(i * cw, j * rh + 0.5, cw + 0.35, rh - 1.2);
       }
     }
     if (now < 1) {
-      ctx.fillStyle = 'rgba(8,11,24,.6)'; ctx.fillRect(now * w, 0, w, h);
-      ctx.fillStyle = '#fff'; ctx.fillRect(now * w - 1, 0, 1.5, h);
+      ctx.fillStyle = 'rgba(255,255,255,.72)'; ctx.fillRect(now * w, 0, w, h);
+      ctx.fillStyle = INK(1); ctx.fillRect(now * w - 1, 0, 1.5, h);
     }
   }
   function traces() { uTrace(tw.uA?._g, 0); uTrace(tw.uB?._g, 1); rTrace(tw.rA?._g, 0); rTrace(tw.rB?._g, 1); }
@@ -254,7 +261,6 @@ if (hero && cv && sk && box && handle) {
   });
   const head = U.$('.top');
   U.onScroll(y => {
-    U.setNight('hero', y < hero.offsetHeight - 62);
     if (head) head.classList.toggle('clear', y < 12);
   });
   U.onRedraw(() => { layout(); refresh(); });

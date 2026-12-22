@@ -1,11 +1,11 @@
 {
 'use strict';
-/* Results. Identification, on the night plate: the zero-input flows of four systems in 3D, with LFADS as trained or with
-   its prior recentered; the patterns each fit keeps; the inputs of one trial; the head against its backbone.
-   Prediction, on the page: every benchmark comparison, and the fusion frontier on Area2_Bump. */
+/* Results. Identification: the zero-input flows of four systems in 3D, in a dark window, with LFADS as trained or with its
+   prior recentered; the patterns each fit keeps; the inputs of one trial; the head against its backbone.
+   Prediction: every benchmark comparison, and the fusion frontier on Area2_Bump. */
 const U = window.DLDU;
 const { clamp, lerp, TAU } = U;
-const D = U.D, T = U.T, N = U.nite;
+const D = U.D, T = U.T;
 const fmt3 = v => (v < 0 ? '−' : '') + Math.abs(v).toFixed(3);
 const sans = { fontFamily: 'var(--sans)' };
 const say = (parent, s, a, style) => { const t = U.svg('text', a, parent); t.textContent = s; Object.assign(t.style, sans, style || {}); return t; };
@@ -146,7 +146,7 @@ if (stems && D) {
         tt.textContent = g.model + ', ' + (g.net === 'new' ? 'new network' : 'benchmark network') + ': ' + a + ' ' + TXT[g.model][0] + ', ' + b + ' ' + TXT[g.model][1];
         if (a !== b) U.svg('line', { x1: x, y1: Y(a), x2: x, y2: Y(b), stroke: c1, 'stroke-width': 2, 'stroke-opacity': 0.6, pathLength: 1, class: 'stm' }, e);
         U.svg('circle', { cx: x, cy: Y(b), r: 6.5, fill: c1, class: 'aft' }, e);
-        U.svg('circle', { cx: x, cy: Y(a), r: 3.6, fill: c0, stroke: 'var(--night)', 'stroke-width': a === b ? 1.6 : 0 }, e);
+        U.svg('circle', { cx: x, cy: Y(a), r: 3.6, fill: c0, stroke: 'var(--bg)', 'stroke-width': a === b ? 1.6 : 0 }, e);
       });
       say(stems, g.net === 'new' ? (W < 560 ? 'new' : 'new networks') : 'benchmark', { x: (x0 + x) / 2, y: H - 6, 'text-anchor': 'middle', fill: 'var(--ink2)', 'font-size': 13.5 });
     });
@@ -160,8 +160,8 @@ const inCv = U.$('#inCv'), inSeg = U.$('#inSeg'), inCap = U.$('#inCap');
 if (inCv && inSeg && inCap && D) {
   let mode = 'bff';
   const CAP = {
-    bff: 'The flip-flop trial of median input <i class="m">R</i><sup>2</sup>. White: true pulses, solid where a pulse flips its bit, faint where the bit already had that value. Orange: the inputs the head infers. LFADS recovers these pulses better (<i class="m">R</i><sup>2</sup> 0.202 vs. 0.132).',
-    mt: 'The MultiTask trial of median input <i class="m">R</i><sup>2</sup>. White: true inputs. Orange: the head’s (<i class="m">R</i><sup>2</sup> 0.15). Pink: LFADS’s (0.02).'
+    bff: 'The flip-flop trial of median input <i class="m">R</i><sup>2</sup>. Black: true pulses, solid where a pulse flips its bit, faint where the bit already had that value. Orange: the inputs the head infers. LFADS recovers these pulses better (<i class="m">R</i><sup>2</sup> 0.202 vs. 0.132).',
+    mt: 'The MultiTask trial of median input <i class="m">R</i><sup>2</sup>. Gray: true inputs. Orange: the head’s (<i class="m">R</i><sup>2</sup> 0.15). Pink: LFADS’s (0.02).'
   };
   const LAB = { bff: ['bit 1', 'bit 2', 'bit 3'], mt: D.mt.names };
   const trace = (ctx, a, n, X, Y, style, lw) => {
@@ -182,22 +182,22 @@ if (inCv && inSeg && inCap && D) {
     for (let c = 0; c < 3; c++) {
       const y0 = 2 + c * (rh + gap), lo = mode === 'bff' ? -1.15 : -0.72, hi = mode === 'bff' ? 1.15 : 1.75;
       const Y = v => y0 + (hi - clamp(v, lo, hi)) / (hi - lo) * rh;
-      ctx.strokeStyle = N('line'); ctx.lineWidth = 1;
+      ctx.strokeStyle = U.col('line'); ctx.lineWidth = 1;
       ctx.beginPath(); ctx.moveTo(x0, Y(0)); ctx.lineTo(w, Y(0)); ctx.stroke();
-      U.text(ctx, LAB[mode][c], 0, Y(0) + 5, { size: 14, weight: 480, color: N('ink2') });
+      U.text(ctx, LAB[mode][c], 0, Y(0) + 5, { size: 14, weight: 480, color: U.col('ink2') });
       if (mode === 'bff') {
         ctx.lineCap = 'butt';
         for (let k = 1; k < n; k++) {
           const v = I.pulses[c][k];
           if (!v) continue;
-          ctx.strokeStyle = N('ink', I.bits[c][k] !== I.bits[c][k - 1] ? 1 : 0.34); ctx.lineWidth = 2.4;
+          ctx.strokeStyle = U.col('ink', I.bits[c][k] !== I.bits[c][k - 1] ? 1 : 0.26); ctx.lineWidth = 2.4;
           ctx.beginPath(); ctx.moveTo(X(k + 0.5), Y(0)); ctx.lineTo(X(k + 0.5), Y(v)); ctx.stroke();
         }
-        trace(ctx, I.u[c], n, X, Y, N('orange'), 1.7);
+        trace(ctx, I.u[c], n, X, Y, U.col('orange'), 1.7);
       } else {
-        trace(ctx, M.true[c], n, X, Y, N('ink', 0.42), 1);
-        trace(ctx, M.lfads[c], n, X, Y, N('pink'), 1.9);
-        trace(ctx, M.head[c], n, X, Y, N('orange'), 2.2);
+        trace(ctx, M.true[c], n, X, Y, U.col('ink', 0.42), 1);
+        trace(ctx, M.lfads[c], n, X, Y, U.col('pink'), 1.9);
+        trace(ctx, M.head[c], n, X, Y, U.col('orange'), 2.2);
       }
     }
   };

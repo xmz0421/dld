@@ -26,6 +26,7 @@ const U = {
   TAU: Math.PI * 2,
   SANS: 'Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   MATH: '"STIX Two Text", "Times New Roman", Georgia, serif',
+  SERIF: 'Fraunces, "Iowan Old Style", Georgia, serif',
   clamp, lerp,
   smooth(a, b, v) { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); },
   $: (s, r = document) => r.querySelector(s),
@@ -37,8 +38,7 @@ const U = {
 };
 window.DLDU = U;
 
-/* colours: resolved from the CSS tokens, so canvases follow the light and dark themes. U.col reads the page's palette,
-   U.nite the dark one, for the scenes that are night in both themes. */
+/* colours: resolved from the CSS tokens. U.col reads the page's palette, U.nite the one of the night scenes. */
 const TOK = ['bg', 'ink', 'ink2', 'ink3', 'line', 'line2', 'surface', 'blue', 'green', 'orange', 'violet', 'pink', 'grey',
   'green-ink', 'orange-ink', 'pink-ink', 'aqua', 'purple', 'night'];
 const mkProbe = extra => {
@@ -142,7 +142,7 @@ U.box = (w, h, pad = 14) => {
   return { s, X: x => cx + x * s, Y: y => cy - y * s };
 };
 
-/* redraw on resize (width changes only) and on theme changes */
+/* redraw on resize (width changes only) */
 const redraws = [];
 U.onRedraw = f => { redraws.push(f); };
 U.redraw = () => { for (const f of redraws) { try { f(); } catch (e) { console.error(e); } } };
@@ -152,7 +152,6 @@ addEventListener('resize', () => {
   pend = true;
   requestAnimationFrame(() => { pend = false; lastW = innerWidth; U.redraw(); });
 });
-const themeChanged = () => { readColors(); U.redraw(); };
 
 /* one scroll listener for every scroll-driven piece: measure on layout changes, then read only scrollY */
 const scrollFns = [], measureFns = [];
@@ -183,9 +182,6 @@ U.setNight = (key, on) => {
   if (had !== nights.size > 0) { const t = document.querySelector('.top'); if (t) t.classList.toggle('night', nights.size > 0); }
 };
 if (!mqReduce.matches) document.body.classList.add('mo');
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', themeChanged);
-const themeObserver = new MutationObserver(themeChanged);
-themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
 mqReduce.addEventListener('change', e => { U.RM = e.matches; document.body.classList.toggle('mo', !e.matches); U.redraw(); U.measure(); });
 readColors();
 if (document.fonts && document.fonts.ready) {

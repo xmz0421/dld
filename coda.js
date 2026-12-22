@@ -3,13 +3,15 @@
 /* The coda: a line from Julian Togelius set as a poster. Once the quotation is in view it plays through on its
    own: the words come up, a stroke crosses out "erase" and breaks, and "amplifies" grows from the narrowest,
    lightest cut of the type to the widest, heaviest one while the orbit behind it grows with it. A button plays
-   it again. Without motion, the poster is drawn in its final state. */
+   it again. silk.js draws the flow of model A behind the words. Without motion, the poster is drawn in its final state. */
 const U = window.DLDU;
 const { clamp, TAU } = U;
 const sm = U.smooth;
-const coda = U.$('#coda'), cv = U.$('#codaCv');
+const coda = U.$('#coda'), cv = U.$('#codaCv'), sk = U.$('#codaSilk');
 
-if (coda && cv) {
+if (coda && cv && sk) {
+  const { W, dot, trail } = U.lit;
+  const S = U.silk(sk, { cap: 1.25, onRestore: () => { S.fit(); start(); } });
   const pin = U.$('.cd-pin', coda), fig = U.$('.cd-fig', coda), words = U.$$('.cw', coda), open = U.$('.cd-open', coda);
   const by = U.$('.cd-by', coda), again = U.$('.cd-replay', coda), foot = U.$('footer');
   const amp = U.$('.amp', coda), wave = U.$('.cd-wave path', coda), segs = U.$$('.strike b', coda), cdA = U.$('.cd-a', coda);
@@ -18,7 +20,7 @@ if (coda && cv) {
   const letters = [];
   const txt = amp.firstChild;
   if (txt && txt.nodeType === 3) {
-    const GA = [47, 214, 160], GB = [255, 139, 99], chars = Array.from(txt.nodeValue);
+    const GA = [74, 238, 186], GB = [255, 154, 110], chars = Array.from(txt.nodeValue);
     chars.forEach((ch, i) => {
       const sp = document.createElement('span'), t = i / Math.max(1, chars.length - 1);
       sp.textContent = ch;
@@ -34,79 +36,26 @@ if (coda && cv) {
   const DRAW = 1.2, DRAWN = 0.42, BREAK = 2.3, GROW0 = 3.35, GROW1 = 5.05, BY = 5.35, END = 5.95, PRE = 0.55;
 
   let top = 0, figTop = 0, figBot = 0, em = 40, tl = -1, q = 0, q0 = 0, lastW = '', onScreen = false, raf = 0, last = 0, T = 0;
-  let state = 0, mh = -1;   // state: 0 waiting for the reader, 1 playing, 2 done
+  let near = false, state = 0, mh = -1;   // state: 0 waiting for the reader, 1 playing, 2 done
   let G = null;
 
-  /* the orbit behind the words: the hero's limit cycle, slower and faint */
-  const OMc = 0.8, HN = 8;
-  const fA = (x, y) => { const r2 = x * x + y * y, g = (1 - r2) / (1 + r2); return [x * g - OMc * y, y * g + OMc * x]; };
-  const P = { n: 0 };
-  let sd = 99;
-  const rnd = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  const spawn = i => {
-    const a = rnd() * TAU, r = 0.15 + rnd() * 2.1, x = r * Math.cos(a), y = r * Math.sin(a);
-    P.x[i] = x; P.y[i] = y; P.age[i] = 0; P.life[i] = 1.6 + rnd() * 3;
-    for (let j = 0; j < HN; j++) { P.hx[i * HN + j] = x; P.hy[i * HN + j] = y; }
-  };
-  function seed(n) {
-    P.n = n; P.k = 0;
-    P.x = new Float32Array(n); P.y = new Float32Array(n); P.age = new Float32Array(n); P.life = new Float32Array(n);
-    P.hx = new Float32Array(n * HN); P.hy = new Float32Array(n * HN);
-    for (let i = 0; i < n; i++) { spawn(i); P.age[i] = rnd() * P.life[i]; }
-  }
-  function step(dt) {
-    P.k = (P.k + 1) % HN;
-    for (let i = 0; i < P.n; i++) {
-      let x = P.x[i], y = P.y[i];
-      const v = fA(x, y);
-      x += v[0] * dt; y += v[1] * dt; P.age[i] += dt;
-      if (P.age[i] > P.life[i] || x * x + y * y > 7) { spawn(i); continue; }
-      P.x[i] = x; P.y[i] = y; P.hx[i * HN + P.k] = x; P.hy[i * HN + P.k] = y;
-    }
-  }
-  function layout() {
-    G = U.fit(cv, 1.5);
-    const n = Math.round(clamp(G.w * G.h / 2600, 160, 420));
-    if (P.n !== n) { seed(n); for (let i = 0; i < 60; i++) step(1 / 60); }
-  }
+  /* the orbit behind the words: the hero's limit cycle at the pace of its flow, brighter as the word grows */
+  const OM = 1.15;
+  function layout() { G = U.fit(cv, 2); S.fit(); }
   function draw() {
-    if (!G) return;
-    const { ctx, w, h } = G, R = Math.min(w, h) * 0.33 * (1 + 0.24 * q), cx = w * (w > 900 ? 0.62 : 0.5), cy = h * 0.5;
-    const X = x => cx + x * R, Y = y => cy - y * R;
+    if (!G) return false;
+    const { ctx, w, h } = G, R = Math.min(w * 0.42, h * 0.33) * (1 + 0.24 * q), c = [w * (w > 900 ? 0.66 : 0.5), h * 0.5];
+    const ok = S.draw({ ca: c, R, a: 0, t: T, gain: 0.34 + 0.5 * q, light: [1.4 + 0.5 * Math.sin(T * 0.2), 0.9 + 0.4 * Math.cos(T * 0.16)] });
     ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = 'rgba(47,214,160,' + (0.1 + 0.16 * q).toFixed(3) + ')'; ctx.lineWidth = 1.2; ctx.lineCap = 'round';
-    if (U.RM) {
-      for (let k = 0; k < 26; k++) {
-        const a0 = k / 26 * TAU;
-        for (const r0 of [0.35, 1.8]) {
-          let x = r0 * Math.cos(a0), y = r0 * Math.sin(a0);
-          ctx.beginPath(); ctx.moveTo(X(x), Y(y));
-          for (let j = 0; j < 40; j++) { const v = fA(x, y); x += v[0] * 0.02; y += v[1] * 0.02; ctx.lineTo(X(x), Y(y)); }
-          ctx.stroke();
-        }
-      }
-    } else {
-      ctx.beginPath();
-      for (let i = 0; i < P.n; i++) {
-        for (let j = 0; j < HN; j++) {
-          const k = i * HN + (P.k + 1 + j) % HN, x = X(P.hx[k]), y = Y(P.hy[k]);
-          if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-        }
-      }
-      ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(238,240,251,' + (0.12 + 0.14 * q).toFixed(3) + ')'; ctx.lineWidth = 1.6;
-    ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU); ctx.stroke();
-    const th = 0.9 + OMc * T, dx = cx + R * Math.cos(th), dy = cy - R * Math.sin(th);
-    for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = 'rgba(238,240,251,' + (0.5 * (1 - i / 26)).toFixed(3) + ')'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.arc(cx, cy, R, -(th - i * 0.04), -(th - (i + 1) * 0.04), false); ctx.stroke();
-    }
-    const gl = ctx.createRadialGradient(dx, dy, 0, dx, dy, 18);
-    gl.addColorStop(0, 'rgba(238,240,251,.45)'); gl.addColorStop(1, 'rgba(238,240,251,0)');
-    ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(dx, dy, 18, 0, TAU); ctx.fill();
-    ctx.fillStyle = '#eef0fb'; ctx.beginPath(); ctx.arc(dx, dy, 5.5, 0, TAU); ctx.fill();
+    ctx.globalAlpha = 0.4 + 0.6 * q;
+    ctx.strokeStyle = W(0.34); ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(c[0], c[1], R, 0, TAU); ctx.stroke();
+    const th = 0.9 + OM * T;
+    trail(ctx, c, R, th); dot(ctx, c[0] + R * Math.cos(th), c[1] - R * Math.sin(th), 6);
+    ctx.globalAlpha = 1;
+    return ok;
   }
+  const still = () => { if (!draw() && !raf && near) requestAnimationFrame(() => { if (!raf) still(); }); };
 
   /* the type */
   function wavePath(a, ph) {
@@ -151,39 +100,41 @@ if (coda && cv) {
   }
 
   U.onMeasure((y, vh) => {
-    /* at the end of the page the poster fills the space between the header and the footer */
-    const h = U.RM ? 0 : Math.max(0, Math.round(vh - 62 - (foot ? foot.offsetHeight : 0)));
+    /* at the end of the page the poster fills the screen above the footer */
+    const h = Math.max(0, Math.round(vh - (foot ? foot.offsetHeight : 0)));
     if (h !== mh) { mh = h; pin.style.minHeight = h ? h + 'px' : ''; }
     top = U.docY(coda); figTop = U.docY(fig); figBot = figTop + fig.offsetHeight;
     em = parseFloat(getComputedStyle(cdA).fontSize) || 40;
     const r = cv.getBoundingClientRect();
-    if (!G || Math.abs(r.width - G.w) > 0.5 || Math.abs(r.height - G.h) > 0.5) { layout(); draw(); }
+    if (!G || Math.abs(r.width - G.w) > 0.5 || Math.abs(r.height - G.h) > 0.5) { layout(); still(); }
   });
   U.onScroll((y, vh) => {
-    U.setNight('coda', y + 62 >= top - 1);
+    U.setNight('coda', y + 31 >= top);
     /* start once the whole quotation is on screen, or its top has passed the upper third, or the page ends */
     if (state === 0 && !U.RM && figBot > figTop &&
         (figBot - y <= vh - 24 || figTop - y <= vh * 0.3 || y + vh >= document.documentElement.scrollHeight - 2)) play();
-    if (U.RM || !raf) { typeAt(U.RM ? END : tl); typeTime(); draw(); }
+    if (U.RM || !raf) { typeAt(U.RM ? END : tl); typeTime(); still(); }
     start();
   });
   function frame(ts) {
     raf = 0;
     if (U.RM || !onScreen || document.hidden) return;
-    const dt = Math.min(0.034, last ? (ts - last) / 1000 : 1 / 60);
+    const real = last ? (ts - last) / 1000 : 1 / 60, dt = Math.min(0.034, real);
     last = ts; T += dt;
     if (state === 1) {
       tl += dt; typeAt(tl);
       if (tl >= END) { state = 2; coda.classList.add('done'); }
     }
-    step(dt); draw(); typeTime();
+    if (draw()) S.pace(Math.min(0.1, real));
+    typeTime();
     raf = requestAnimationFrame(frame);
   }
   function start() { if (!raf && !U.RM && onScreen && G) { last = 0; raf = requestAnimationFrame(frame); } }
   if (again) again.addEventListener('click', play);
+  new IntersectionObserver(es => { near = es[0].isIntersecting; if (near) { S.start(); if (U.RM) still(); } }, { rootMargin: '80% 0px' }).observe(pin);
   new IntersectionObserver(es => { onScreen = es[0].isIntersecting; if (onScreen) start(); }, { threshold: 0 }).observe(pin);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
-  U.onRedraw(() => { layout(); draw(); });
+  U.onRedraw(() => { layout(); still(); });
   layout();
   typeAt(U.RM ? END : tl);
   U.measure();

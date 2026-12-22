@@ -1,8 +1,8 @@
 {
 'use strict';
-/* Page motion: reveals on entry, liquid edges between the colour fields, the header's progress dot
-   and current section, and the interstitial "Same predictions, different dynamics". Without motion, every
-   piece rests in its final state. */
+/* Page motion: reveals on entry, the results that light up word by word, liquid edges where the page changes colour,
+   the header's progress dot and current section, and the interstitial "Same predictions, different dynamics".
+   Without motion, every piece rests in its final state. */
 const U = window.DLDU;
 const { clamp, lerp, TAU } = U;
 const sm = U.smooth;
@@ -34,60 +34,46 @@ U.$$('.shead h2').forEach(h => {
   });
   reveal(h);
 });
-U.$$('.shead .lede, .map, .explorer, .strip, .galbar, .trioctl, .post-h').forEach(e => { e.classList.add('rv'); reveal(e); });
-U.$$('.jobs, .fix, .parts, .tiles, .lims, .idgrid, .pgrid, .papg, .trio').forEach(g => {
+U.$$('.shead .lede, .half, .map, .explorer, .strip, .galbar, .quad, .quadctl, .lznote, .versus').forEach(e => { e.classList.add('rv'); reveal(e); });
+U.$$('.conds, .scope, .parts, .lims, .idgrid, .pgrid, .papg').forEach(g => {
   g.classList.add('rvg');
   Array.from(g.children).forEach((c, i) => c.style.setProperty('--i', i));
   reveal(g);
 });
+reveal(U.$('.halves'));
 
 /* A miniature of the benchmark in the same row and bin order as the full grid. */
-const miniGrid = U.$('.t-b .mini');
+const miniGrid = U.$('#miniGrid');
 if (miniGrid && U.D) {
   U.D.nlb.forEach((row, i) => row.cells.forEach((cell, j) => {
     if (!cell) return;
     U.svg('rect', {
-      x: 1 + j * 8 + (j >= 4 ? 6 : 0), y: 1 + i * 8, width: 4.8, height: 4.8, rx: 1.3,
-      fill: cell.lead ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 1.15
+      x: 1 + j * 8 + (j >= 4 ? 5 : 0), y: 1 + i * 7.8, width: 5.4, height: 5.4, rx: 1.3,
+      fill: cell.lead ? 'currentColor' : 'none', stroke: 'currentColor', 'stroke-width': 1.1
     }, miniGrid);
   }));
 }
 
-/* bars grow, benchmark cells pop in */
-const mb = U.$('#memBars');
-if (mb) { U.$$('.brow', mb).forEach((r, i) => r.style.setProperty('--i', i)); reveal(mb); }
+/* benchmark cells pop in */
 const ng = U.$('#nlbGrid');
-if (ng) { U.$$('.nlbg', ng).forEach(g => U.$$('.cell', g).forEach((c, i) => c.style.setProperty('--i', i))); reveal(ng); }
-
-/* the flip-flop flows run once when they come into view; the readout frontier sweeps its weight */
-const once = (el, thr, fn) => {
-  if (!el || U.RM || !('IntersectionObserver' in window)) return;
-  const o = new IntersectionObserver(es => { if (es[0].isIntersecting) { o.disconnect(); fn(); } }, { threshold: thr });
-  o.observe(el);
-};
-const play = U.$('#flowPlay'), flowT = U.$('#flowT');
-if (play && flowT) {
-  let touched = false;
-  flowT.addEventListener('input', e => { if (e.isTrusted) touched = true; });
-  play.addEventListener('click', e => { if (e.isTrusted) touched = true; });
-  once(U.$('#trio'), 0.5, () => setTimeout(() => { if (!touched && play.textContent !== 'Pause') play.click(); }, 300));
+if (ng) {
+  reveal(ng, () => setTimeout(() => ng.classList.add('done'), 1500));
 }
-const ws = U.$('#wSlider');
-if (ws) {
-  let touched = false;
-  ['pointerdown', 'keydown'].forEach(k => ws.addEventListener(k, () => { touched = true; }));
-  once(U.$('#frontCv'), 0.55, () => {
-    if (touched) return;
-    const end = +ws.value, t0 = performance.now();
-    const f = now => {
-      if (touched) return;
-      const t = clamp((now - t0) / 1900), e = 1 - Math.pow(1 - t, 3);
-      ws.value = String(Math.round(end * e));
-      ws.dispatchEvent(new Event('input'));
-      if (t < 1) requestAnimationFrame(f);
-    };
-    requestAnimationFrame(f);
-  });
+
+/* ---------------------------------------------------------------- the results sentence: words light up with the scroll */
+const say = U.$('#sayT'), sayK = [];
+let sayTop = 0, sayH = 1, sayN = -1;
+if (say) {
+  for (const n of Array.from(say.childNodes)) {
+    if (n.nodeType !== 3) { sayK.push(n); continue; }
+    const f = document.createDocumentFragment();
+    n.nodeValue.split(/(\s+)/).forEach(t => {
+      if (!t) return;
+      if (/^\s+$/.test(t)) { f.appendChild(document.createTextNode(' ')); return; }
+      const w = document.createElement('span'); w.className = 'w'; w.textContent = t; f.appendChild(w); sayK.push(w);
+    });
+    n.replaceWith(f);
+  }
 }
 
 /* ---------------------------------------------------------------- liquid edges: each colour field rises in and settles flat */
@@ -107,7 +93,8 @@ function edgePath(A, ph) {
 }
 
 /* ---------------------------------------------------------------- header: current section, progress dot */
-const navA = U.$$('.nav a'), dot = U.$('.brand circle');
+const navA = U.$$('.nav a'), dot = U.$('.brand circle'), nite = U.$('#identify');
+let niteTop = 0, niteBot = 0;
 let navT = [], docH = 1, lastDot = '';
 
 /* ---------------------------------------------------------------- Same predictions, different dynamics */
@@ -178,6 +165,8 @@ function twRender(p) {
 /* ---------------------------------------------------------------- measure, then read only scrollY */
 U.onMeasure((y, vh) => {
   navT = navA.map(a => { const t = U.$(a.getAttribute('href')); return t ? U.docY(t) : Infinity; });
+  if (say) { sayTop = U.docY(say); sayH = say.offsetHeight; }
+  if (nite) { niteTop = U.docY(nite); niteBot = niteTop + nite.offsetHeight; }
   docH = document.documentElement.scrollHeight;
   edges.forEach(e => { e.top = U.docY(e.sec); });
   if (lines.length === 2) {
@@ -194,11 +183,17 @@ U.onScroll((y, vh) => {
     const a = -Math.PI / 4 + TAU * clamp(y / Math.max(1, docH - vh)), key = (15 + 11 * Math.cos(a)).toFixed(2) + ',' + (15 + 11 * Math.sin(a)).toFixed(2);
     if (key !== lastDot) { lastDot = key; const [cx, cy] = key.split(','); dot.setAttribute('cx', cx); dot.setAttribute('cy', cy); }
   }
+  if (nite) U.setNight('identify', y + 31 >= niteTop && y + 31 <= niteBot);
+  if (say && !U.RM) {
+    const p = clamp((y + vh * 0.86 - sayTop) / (sayH + vh * 0.3)), k2 = Math.round(p * sayK.length);
+    if (k2 !== sayN) { sayN = k2; sayK.forEach((w, i) => w.classList.toggle('on', i < k2)); }
+  }
   const Amax = Math.min(46, innerWidth * 0.045);
   edges.forEach(e => {
     const rel = e.top - y;
-    if (rel > vh + 80 || rel < -80) return;
-    const A = Amax * (1 - sm(0, 1, (vh - rel) / (vh * 0.72)));
+    if (rel > vh + 80 || rel < -80) { if (!e.flat) { e.path.setAttribute('d', 'M0 64 L1200 64 Z'); e.flat = true; } return; }
+    /* the wave swells as the field arrives and lies flat before its text is read */
+    const p = (vh - rel) / (vh * 0.72), A = Amax * sm(0, 0.16, p) * (1 - sm(0.28, 1, p));
     if (A < 0.25) { if (!e.flat) { e.path.setAttribute('d', 'M0 64 L1200 64 Z'); e.flat = true; } return; }
     e.flat = false;
     e.path.setAttribute('d', edgePath(A, y * 0.0035 + e.i * 1.7));

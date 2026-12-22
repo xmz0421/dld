@@ -22,7 +22,7 @@ const U = {
   SITE,
   RM: mqReduce.matches,
   D: window.DLD_DATA || null,
-  T: window.DLD_TASKS || null,
+  get T() { return window.DLD_TASKS || null; },   // arrives after the opening scenes
   TAU: Math.PI * 2,
   SANS: 'Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
   MATH: '"STIX Two Text", "Times New Roman", Georgia, serif',
@@ -31,30 +31,40 @@ const U = {
   $: (s, r = document) => r.querySelector(s),
   $$: (s, r = document) => Array.from(r.querySelectorAll(s)),
   C: {},
-  dark: false
+  N: {},
+  dark: false,
+  NOGL: new URLSearchParams(location.search).has('nogl')
 };
 window.DLDU = U;
 
-/* colours: resolved from the CSS tokens, so canvases follow the light and dark themes */
-const TOK = ['bg', 'ink', 'ink2', 'ink3', 'line', 'surface', 'blue', 'green', 'orange', 'violet', 'pink', 'grey',
-  'green-ink', 'orange-ink', 'pink-ink', 'aqua', 'purple', 'tint-a', 'tint-b', 'field-v', 'field-g', 'field-b', 'night'];
-const probe = document.createElement('span');
-probe.setAttribute('aria-hidden', 'true');
-probe.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none';
-document.body.appendChild(probe);
+/* colours: resolved from the CSS tokens, so canvases follow the light and dark themes. U.col reads the page's palette,
+   U.nite the dark one, for the scenes that are night in both themes. */
+const TOK = ['bg', 'ink', 'ink2', 'ink3', 'line', 'line2', 'surface', 'blue', 'green', 'orange', 'violet', 'pink', 'grey',
+  'green-ink', 'orange-ink', 'pink-ink', 'aqua', 'purple', 'night'];
+const mkProbe = extra => {
+  const e = document.createElement('span');
+  e.setAttribute('aria-hidden', 'true');
+  e.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none;' + extra;
+  document.body.appendChild(e);
+  return e;
+};
+const probes = [[mkProbe(''), U.C], [mkProbe('color-scheme:dark'), U.N]];
+probes[1][0].className = 'nite';
 function readColors() {
-  for (const k of TOK) {
-    probe.style.color = 'var(--' + k + ')';
-    const s = getComputedStyle(probe).color;
+  for (const [el, to] of probes) for (const k of TOK) {
+    el.style.color = 'var(--' + k + ')';
+    const s = getComputedStyle(el).color;
     const n = (s.match(/-?[\d.]+/g) || ['0', '0', '0', '1']).map(Number);
     const unit = s.startsWith('color(') ? 255 : 1;
-    U.C[k] = [0, 1, 2].map(i => Math.round((n[i] || 0) * unit));
-    U.C[k][3] = n.length > 3 ? n[3] : 1;
+    to[k] = [0, 1, 2].map(i => Math.round((n[i] || 0) * unit));
+    to[k][3] = n.length > 3 ? n[3] : 1;
   }
   const b = U.C.bg;
   U.dark = (0.2126 * b[0] + 0.7152 * b[1] + 0.0722 * b[2]) < 110;
 }
-U.col = (k, a = 1) => { const c = U.C[k] || [0, 0, 0, 1]; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * (c[3] ?? 1)) + ')'; };
+const pick = P => (k, a = 1) => { const c = P[k] || [0, 0, 0, 1]; return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (a * (c[3] ?? 1)) + ')'; };
+U.col = pick(U.C);
+U.nite = pick(U.N);
 
 /* OKLCH to sRGB, for the paper's cyclic direction colours and its one-hue ramp */
 function oklch(L, Ch, h) {
@@ -68,7 +78,7 @@ function oklch(L, Ch, h) {
     f(-0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s)];
 }
 const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')';
-U.cyc = (th, a = 1) => rgba(oklch(U.dark ? 0.76 : 0.64, U.dark ? 0.12 : 0.13, th + Math.PI / 6), a);
+U.cyc = (th, a = 1, dk = U.dark) => rgba(oklch(dk ? 0.78 : 0.63, dk ? 0.125 : 0.14, th + Math.PI / 6), a);
 U.ramp = (x, a = 1) => { x = clamp(x); return rgba(oklch(U.dark ? lerp(0.5, 0.9, x) : lerp(0.86, 0.38, x), 0.13 * (0.45 + 0.55 * x), 255 * Math.PI / 180), a); };
 
 /* packed arrays from tools/export_task_data.py: int16, little endian, value / 32000 */
@@ -78,8 +88,10 @@ U.un = p => {
   return a;
 };
 
-/* canvas sizing, text, arrows */
+/* canvas sizing, text, arrows; a canvas that lost its pixels with the graphics process is drawn again */
+const revive = () => { if (revive.on) return; revive.on = true; setTimeout(() => { revive.on = false; U.redraw(); }, 120); };
 U.fit = (cv, cap = 2) => {
+  if (!cv._live) { cv._live = true; cv.addEventListener('contextrestored', revive); }
   const r = cv.getBoundingClientRect();
   const dpr = Math.min(cap, window.devicePixelRatio || 1);
   const W = Math.max(1, Math.round(r.width * dpr)), H = Math.max(1, Math.round(r.height * dpr));
@@ -161,7 +173,11 @@ const themeObserver = new MutationObserver(themeChanged);
 themeObserver.observe(root, { attributes: true, attributeFilter: ['data-theme', 'class', 'style'] });
 mqReduce.addEventListener('change', e => { U.RM = e.matches; document.body.classList.toggle('mo', !e.matches); U.redraw(); U.measure(); });
 readColors();
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { U.redraw(); U.measure(); });
+if (document.fonts && document.fonts.ready) {
+  const settle = () => { U.redraw(); U.measure(); };
+  document.fonts.ready.then(settle);
+  if (document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', settle);
+}
 
 /* ------------------------------------------------------------------ the two conditions, sketched */
 const NS = 'http://www.w3.org/2000/svg';
@@ -175,44 +191,61 @@ U.svg = (tag, attrs, parent) => {
   return e;
 };
 function sketches() {
-  const a = U.$('#icMean'), b = U.$('#icRest');
+  const a = U.$('#icMean'), b = U.$('#icRest'), H = 190;
+  /* drawn at the width they are shown at, so the labels keep their size */
+  const open = e => { const W = Math.max(260, Math.round(e.getBoundingClientRect().width)); e.setAttribute('viewBox', '0 0 ' + W + ' ' + H); e.textContent = ''; return W; };
+  /* |x| marks a maths letter */
+  const label = (p, s, x, y, o = {}) => {
+    const t = U.svg('text', { x, y, 'text-anchor': o.anchor || 'start', fill: o.fill || 'var(--ink2)', 'font-size': o.size || 15, 'font-family': 'var(--sans)', 'font-weight': o.weight || 480 }, p);
+    s.split('|').forEach((q, i) => {
+      if (!q) return;
+      const e = U.svg('tspan', {}, t);
+      e.textContent = q;
+      if (i % 2) { e.style.fontFamily = 'var(--math)'; e.style.fontStyle = 'italic'; e.style.fontWeight = 500; e.style.fontSize = '1.16em'; }
+    });
+  };
   if (a) {
+    const W = open(a), n = Math.round(W * 0.29);
     let s = 7;
     const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    U.svg('line', { x1: 20, y1: 96, x2: 232, y2: 96, stroke: 'var(--line)', 'stroke-width': 1.5 }, a);
-    U.svg('line', { x1: 20, y1: 8, x2: 20, y2: 96, stroke: 'var(--line)', 'stroke-width': 1.5 }, a);
-    for (let i = 0; i < 46; i++) {
-      const x = 30 + rnd() * 196, y = 64 + (rnd() + rnd() + rnd() - 1.5) * 17;
-      U.svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 3.4, fill: 'var(--orange)', 'fill-opacity': 0.7 }, a);
+    /* the spread of u may change along z; its average may not */
+    for (let i = 0; i < n; i++) {
+      const u = rnd(), x = 30 + u * (W - 50), sp = 20 + 26 * Math.sin(Math.PI * u) ** 2, y = 92 + (rnd() + rnd() + rnd() - 1.5) * sp * 1.2;
+      U.svg('circle', { cx: x.toFixed(1), cy: y.toFixed(1), r: 3, fill: 'var(--orange)', 'fill-opacity': (0.35 + 0.5 * rnd()).toFixed(2) }, a);
     }
-    U.svg('line', { x1: 26, y1: 64, x2: 230, y2: 64, stroke: 'var(--ink)', 'stroke-width': 2.5, 'stroke-linecap': 'round' }, a);
-    const t1 = U.svg('text', { x: 230, y: 20, 'text-anchor': 'end', fill: 'var(--ink)', 'font-size': 13, 'font-family': 'var(--sans)', 'font-weight': 600 }, a);
-    t1.textContent = 'mean of u: flat in z';
-    const t2 = U.svg('text', { x: 226, y: 109, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12.5, 'font-family': 'var(--sans)' }, a);
-    t2.textContent = 'state z';
-    const t3 = U.svg('text', { x: 14, y: 14, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12.5, 'font-family': 'var(--sans)' }, a);
-    t3.textContent = 'u';
+    U.svg('line', { x1: 24, y1: 92, x2: W - 12, y2: 92, stroke: 'var(--ink)', 'stroke-width': 2.4, 'stroke-linecap': 'round' }, a);
+    U.svg('path', { d: 'M12 24V168H' + (W - 8), fill: 'none', stroke: 'var(--line)', 'stroke-width': 1.2 }, a);
+    label(a, 'input |u|', 0, 13, { fill: 'var(--orange-ink)', weight: 560 });
+    label(a, 'average input: flat in |z|', W - 8, 13, { anchor: 'end', fill: 'var(--ink)', weight: 560 });
+    label(a, 'state |z|', W - 8, 187, { anchor: 'end' });
   }
   if (b) {
-    const base = 74, pulses = [[46, -1], [118, 1], [178, 1]];
-    let x0 = 12;
-    for (const [x] of pulses) {
-      U.svg('rect', { x: x0, y: 34, width: x - 6 - x0, height: 56, rx: 8, fill: 'var(--green)', 'fill-opacity': 0.14 }, b);
-      x0 = x + 6;
+    const W = open(b), end = W - 8, base = 118, at = f => Math.round(12 + f * (end - 12));
+    const pulses = (W < 430 ? [[0.12, -1], [0.25, 1], [0.9, -1]] : [[0.108, -1], [0.268, 1], [0.348, 1], [0.856, -1]]).map(([f, g]) => [at(f), g]);
+    let x0 = 12, d = 'M12 ' + base;
+    const rest = [];
+    for (const [x, g] of pulses) { rest.push([x0, x - 7]); d += 'H' + (x - 7) + 'V' + (base - 50 * g) + 'H' + (x + 7) + 'V' + base; x0 = x + 7; }
+    rest.push([x0, end]);
+    /* the state between pulses: only the flow moves it, into one of two wells */
+    const P = [];
+    let y = 58, k = 0;
+    for (let x = 12; x <= end; x += 2) {
+      while (k < pulses.length && x > pulses[k][0] + 7) k++;
+      const on = k < pulses.length && x >= pulses[k][0] - 7, last = pulses.slice(0, k).reduce((v, p) => p[1], 1), goal = on ? (pulses[k][1] > 0 ? 34 : 62) : last > 0 ? 34 : 62;
+      y += (goal - y) * (on ? 0.4 : 0.09);
+      P.push([x, y]);
     }
-    U.svg('rect', { x: x0, y: 34, width: 228 - x0, height: 56, rx: 8, fill: 'var(--green)', 'fill-opacity': 0.14 }, b);
-    U.svg('line', { x1: 12, y1: base, x2: 228, y2: base, stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linecap': 'round' }, b);
-    for (const [x, sg] of pulses) {
-      U.svg('path', { d: `M${x - 5} ${base} L${x} ${base - sg * 32} L${x + 5} ${base}`, fill: 'none', stroke: 'var(--orange)', 'stroke-width': 3, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, b);
-    }
-    const t1 = U.svg('text', { x: 14, y: 22, fill: 'var(--orange-ink)', 'font-size': 13, 'font-family': 'var(--sans)', 'font-weight': 600 }, b);
-    t1.textContent = 'pulses';
-    const t2 = U.svg('text', { x: 226, y: 22, 'text-anchor': 'end', fill: 'var(--green-ink)', 'font-size': 13, 'font-family': 'var(--sans)', 'font-weight': 600 }, b);
-    t2.textContent = 'u = 0: only the flow moves';
-    const t3 = U.svg('text', { x: 226, y: 107, 'text-anchor': 'end', fill: 'var(--ink2)', 'font-size': 12.5, 'font-family': 'var(--sans)' }, b);
-    t3.textContent = 'time';
+    U.svg('path', { d: P.map((p, i) => (i ? 'L' : 'M') + p[0] + ' ' + p[1].toFixed(1)).join(''), fill: 'none', stroke: 'var(--ink)', 'stroke-width': 2, 'stroke-linejoin': 'round' }, b);
+    for (const [p, q] of rest) U.svg('line', { x1: p + 3, y1: base, x2: q - 3, y2: base, stroke: 'var(--green)', 'stroke-width': 3, 'stroke-linecap': 'round' }, b);
+    for (const [x, g] of pulses) U.svg('rect', { x: x - 5, y: g > 0 ? base - 50 : base, width: 10, height: 50, rx: 1.5, fill: 'var(--orange)' }, b);
+    const long = rest.reduce((m, r) => (r[1] - r[0] > m[1] - m[0] ? r : m));
+    label(b, 'state |z|', 0, 13, { weight: 560, fill: 'var(--ink)' });
+    label(b, 'input |u|', 0, 187, { weight: 560, fill: 'var(--orange-ink)' });
+    label(b, 'at rest, only the flow moves', (long[0] + long[1]) / 2, base + 24, { anchor: 'middle', fill: 'var(--green-ink)', weight: 560 });
+    label(b, 'time', end, 187, { anchor: 'end' });
   }
 }
+U.onRedraw(sketches);
 sketches();
 
 /* ------------------------------------------------------------------ paper, links, citation, figures */
@@ -261,7 +294,7 @@ U.$('#copyBib').addEventListener('click', async () => {
 });
 
 const strip = U.$('#strip');
-const figStep = () => { const f = U.$('figure', strip); return f ? f.getBoundingClientRect().width + 16 : 320; };
+const figStep = () => { const f = U.$('figure', strip); return f ? f.getBoundingClientRect().width + 20 : 320; };
 U.$('#galPrev').addEventListener('click', () => strip.scrollBy({ left: -figStep(), behavior: U.RM ? 'auto' : 'smooth' }));
 U.$('#galNext').addEventListener('click', () => strip.scrollBy({ left: figStep(), behavior: U.RM ? 'auto' : 'smooth' }));
 const lb = U.$('#lightbox'), lbImg = U.$('#lbImg');

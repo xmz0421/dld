@@ -15,7 +15,7 @@
 <meta property="og:image:alt" content="The title Same predictions, different dynamics over a phase plane drawn in fine lines on white: left of a line the flow spirals onto a ring, right of it the flow sinks to rest and an input drives the same ring.">
 <meta name="twitter:image" content="https://xmz0421.github.io/dld/figures/share_card.jpg?v=20261222d">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Cpath d='M15 4a11 11 0 0 0 0 22' fill='none' stroke='%2300a676' stroke-width='3.6' stroke-linecap='round'/%3E%3Cpath d='M15 4a11 11 0 0 1 0 22' fill='none' stroke='%23ff6a3d' stroke-width='3.6' stroke-linecap='round'/%3E%3Ccircle cx='22.8' cy='7.2' r='3.6' fill='%236e4bff'/%3E%3C/svg%3E">
-<meta name="claude:search" content="Project page for a paper on latent dynamical models of neural populations: two models can predict activity equally well and still imply different dynamics and inputs. A phase plane drawn in fine lines and split by a line to drag, a scrolled story of the gauge orbit that ends in 1543, nine recorded and simulated tasks, a transit map of Decoupled Latent Dynamics (DLD), four 3D flip-flop flows, every benchmark comparison and a closing quotation from Julian Togelius. Apart from the toy models, figures use the paper&#39;s results.">
+<meta name="claude:search" content="Project page for a paper on latent dynamical models of neural populations: two models can predict activity equally well and still imply different dynamics and inputs. A phase plane drawn in fine lines and split by a line to drag, a scrolled story of the gauge orbit that ends in 1543, nine recorded and simulated tasks, a diagram of Decoupled Latent Dynamics (DLD) woven from the values of two trained models, four 3D flip-flop flows, every benchmark comparison and a closing quotation from Julian Togelius. Apart from the toy models, figures use the paper&#39;s results.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,9 +24,9 @@
 (r=>{const go=()=>r.classList.remove('wf');r.classList.add('wf');setTimeout(go,1500);
 window.fontsIn=l=>{l.onload=null;l.media='all';setTimeout(()=>{const f=document.fonts;(f&&f.load?Promise.all([f.load('600 60px Archivo'),f.load('450 17px Archivo')]):Promise.resolve()).then(go,go)},0)}})(document.documentElement)
 </script>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@1,400;1,500&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@1,400;1,500&display=swap" media="print" onload="fontsIn(this)">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@1,400;1,500&display=swap"></noscript>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@0,400;1,400;1,500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@0,400;1,400;1,500&display=swap" media="print" onload="fontsIn(this)">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Fraunces:ital,opsz,wght,SOFT,WONK@1,9..144,300..800,0..100,0..1&family=STIX+Two+Text:ital,wght@0,400;1,400;1,500&display=swap"></noscript>
 <style>
 /* VOICE: plain and exact; every number comes from the paper.
    IDEA: one seam. The hero is one phase plane with two explanations on either side of a line you can drag; the same
@@ -335,27 +335,108 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 @media (max-width:980px){.explorer{grid-template-columns:minmax(0,1fr)}.tabs{position:static;flex-direction:row;overflow-x:auto;gap:22px;margin:0 -28px;padding:0 28px 8px;scroll-snap-type:x proximity;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs .grp{display:none}.tab{width:auto;flex:0 0 auto;scroll-snap-align:center;padding:11px 0;min-height:44px}.tab span{display:none}.tab[aria-selected="true"]{padding-left:0}}
 @media (max-width:640px){.tabs{margin:0 -20px;padding:0 20px 8px}.plots{grid-template-columns:1fr}.plot canvas{height:290px}.nums{grid-template-columns:1fr 1fr;gap:0 18px}.nums dd{font-size:25px}}
 
-/* the model as a transit map */
+/* the model as a loom: threads on one canvas, panels as buttons over it, the reading in the seam between the two branches */
 .map{margin:0 0 clamp(44px,5vw,72px)}
-.mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:22px}
-.mapbar .sw{margin-left:6px}
-#mapBox svg{width:100%;height:auto;overflow:visible}
-#mapBox .stn{cursor:pointer;outline:none}
-#mapBox .stn .ring{fill:transparent;stroke:none}
-#mapBox .stn:focus-visible .ring{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:4 3}
-#mapBox .stn:hover .mk0{stroke-width:3.4}
-.mstatus{margin:14px 0 0;font-size:16.5px;color:var(--ink2);min-height:3.2em;max-width:88ch;text-wrap:pretty}
-.mstatus b{color:var(--ink);font-weight:620}
-#mapBox .mk0{transition:stroke-width .2s,fill .25s ease}
-#mapBox .pic{transition:color .35s ease,opacity .35s ease}
-#mapBox .pic.dim{opacity:.22}
-#mapBox .gbar{stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;transform-origin:0 17px;transition:transform .7s var(--ease),stroke .3s ease}
-#mapBox .gpost{fill:var(--ink);transition:fill .3s ease}
-#mapBox .gate.open .gbar{transform:rotate(62deg);stroke:var(--pink)}
-#mapBox .gate.open .gpost{fill:var(--pink)}
-.mp-l{fill:var(--ink);font-family:var(--sans);font-size:15.5px;font-weight:600;font-stretch:104%}
-.mp-s{fill:var(--ink2);font-family:var(--sans);font-size:14px;font-weight:440}
-.mp-m{font-family:var(--math);font-style:italic;font-weight:400}
+.mapbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px;margin-bottom:26px}
+.lm-run{display:flex;align-items:center;gap:12px}
+.lm-run input{width:clamp(110px,14vw,180px);accent-color:var(--ink)}
+.lm-ms{font-size:14.5px;color:var(--ink2);font-variant-numeric:tabular-nums;min-width:8.6em}
+.pp{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;transition:border-color .2s}
+.pp:hover{border-color:var(--ink)}
+.pp svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pp .b{display:none;fill:currentColor;stroke-width:1.2}
+.pp.off .a{display:none}.pp.off .b{display:block}
+.lm-act{display:flex;align-items:center;gap:18px;margin-left:auto}
+@media (max-width:995px){.lm-act{margin-left:0}}
+@media (max-width:640px){.lm-run,.lm-act{flex:1 1 100%;margin-left:0}.lm-run input{flex:1;width:auto;min-width:0}.lm-act{justify-content:space-between}}
+#runGrad[aria-pressed="true"]{background:var(--pink);border-color:var(--pink);color:#fff}
+.loom{position:relative}
+#mapBox{position:relative;min-height:702px}
+@media (max-width:995px){#mapBox{min-height:clamp(1062px,calc((100vw - 56px)*3.034),1540px)}}
+.lm-t{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;pointer-events:none}
+.pn{position:absolute;appearance:none;border:0;padding:0;margin:0;background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;transition:opacity .45s ease}
+.pn canvas{position:absolute;left:-10px;top:-10px;width:calc(100% + 20px);height:calc(100% + 20px);max-width:none;pointer-events:none}
+.pn .nm,.nt{position:absolute;white-space:nowrap;font-size:15px;font-stretch:104%;line-height:1.25;letter-spacing:-.005em}
+.pn .nm{left:0;font-weight:600;color:var(--ink);transition:color .25s ease;text-underline-offset:.28em;text-decoration:underline 1.5px transparent}
+.pn .nm .m{font-weight:400;font-size:1.16em}
+.pn.on .nm{text-decoration-color:currentColor}
+.pn.hit .nm{color:var(--pink-ink)}
+.nt{font-weight:460;color:var(--ink2);transition:opacity .45s ease;pointer-events:none}
+.nt.wr{white-space:normal}
+.pn-spk .nm,.pn-enc .nm,.pn-roll .nm,.pn-lik .nm{bottom:calc(100% + 11px)}
+.pn-roll .nm{left:auto;right:0}
+.pn-pri .nm,.pn-mem .nm,.pn-fuse .nm,.pn-out .nm,.pn-path .nm{top:calc(100% + 11px)}
+.pn-inp .nm{top:calc(100% + 11px);left:auto;right:0}
+.pn-dec .nm,.pn-flow .nm{left:auto;right:calc(100% + 12px);top:-3px}
+.pn-prod .nm{left:auto;right:calc(100% + 50px);top:50%;transform:translateY(-50%);text-align:right}
+.pn-sg .nm{left:calc(100% + 9px);top:0}
+.rest{opacity:.36}
+.pn.rest:hover,.pn.rest:focus-visible{opacity:.9}
+.mo .pn{opacity:0}
+.mo .pn.in{opacity:1}
+.mo .pn.in.rest{opacity:.36}
+.mo .pn.in.rest:hover,.mo .pn.in.rest:focus-visible{opacity:.9}
+.mo .nt,.mo .lm-res,.mo .lm-g{opacity:0;transition:opacity .45s ease}
+.mo .nt.in,.mo .lm-res.in,.mo .lm-g.in{opacity:1}
+.mo .nt.in.rest,.mo .lm-res.in.rest{opacity:.36}
+.mo .swap .pn:not(.pn-dec,.pn-mem,.pn-fuse,.pn-out,.pn-sg,.pn-flow,.pn-roll,.pn-inp,.pn-lik){opacity:0;transition-duration:.2s}
+.lm-res{position:absolute;display:flex;justify-content:flex-end;min-height:30px;gap:8px;font-size:14px;font-weight:460;color:var(--ink2);transition:opacity .45s ease}
+.lm-res input{width:32px;height:19px}
+.lm-res input::after{top:3px;left:3px;width:13px;height:13px}
+.lm-res input:checked{background:var(--green)}
+.lm-res input:checked::after{transform:translateX(13px)}
+.lm-g{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.lm-g g{transition:opacity .45s ease}
+.gbar{stroke:var(--ink);stroke-width:3.2;stroke-linecap:round;transform-origin:-17px 0;transition:transform .7s var(--ease),stroke .3s ease}
+.gpost{fill:var(--ink);transition:fill .3s ease}
+.gate.open .gbar{transform:rotate(-112deg);stroke:var(--pink)}
+.gate.open .gpost{fill:var(--pink)}
+.lm-read{position:absolute}
+.lm-read p{margin:0}
+.lm-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;column-gap:16px}
+.lm-h{font-size:23px;font-weight:600;font-stretch:113%;letter-spacing:-.024em;line-height:1.2}
+.lm-x{font-size:16px;line-height:1.5;color:var(--ink2);text-wrap:pretty}
+.lm-read .lm-x{margin-top:8px}
+.lm-f{font-family:var(--math);font-size:19px;line-height:1.3;color:var(--ink);white-space:nowrap}
+.lm-read .lm-f{margin-top:12px}
+.lm-f i{font-style:italic}
+.lm-f sub,.lm-f sup{font-size:.7em}
+.ss{display:inline-flex;flex-direction:column;vertical-align:.62em;font-size:.62em;line-height:1.04;margin-left:.1em}
+.ht{position:relative;display:inline-block}
+.ht::after{content:"\02C6";position:absolute;left:.12em;right:0;top:-.13em;text-align:center;line-height:1}
+.ht.tilde::after{content:"\02DC"}
+.lm-v{font-size:14.5px;line-height:1.35;color:var(--ink2);font-variant-numeric:tabular-nums}
+.lm-read .lm-n{margin-top:12px;font-size:14.5px;color:var(--ink3)}
+.lm-c,.lm-over{display:none}
+.bits{display:inline-flex;gap:3px;margin-left:4px;vertical-align:-1px}
+.bits i{width:11px;height:11px;border-radius:2px;border:1.4px solid var(--ink)}
+.bits i.on{background:var(--ink)}
+.lm-cap{max-width:830px;margin:26px 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
+/* narrow screens: one branch at a time, top to bottom; labels with a halo, as on a map; the reading as a card at the foot of the screen */
+.tall .lm-over{display:block;margin:0 0 20px;font-size:16px;line-height:1.55;color:var(--ink2);max-width:760px;min-height:4.7em}
+@media (max-width:480px){.tall .lm-over{min-height:7.8em}}
+.lm-over span{color:var(--ink3)}
+.tall .rest{display:none}
+.tall .pn .nm,.tall .nt{font-size:14.5px;text-shadow:0 0 2px var(--bg),0 0 3px var(--bg),0 0 3px var(--bg),0 0 4px var(--bg),0 0 4px var(--bg),0 0 5px var(--bg)}
+.tall .pn .nm{top:auto;bottom:calc(100% + 9px);left:0;right:auto;transform:none;text-align:left}
+.tall .nm br{display:none}
+.tall .pn-roll .nm{top:calc(100% + 9px);bottom:auto}
+.tall .nt.wr{width:188px;text-align:right;white-space:nowrap}
+.tall .pn-sg .nm{left:calc(100% + 9px);top:0;bottom:auto}
+.tall .lm-read{position:fixed;z-index:30;left:max(12px,calc(50vw - 280px));right:max(12px,calc(50vw - 280px));bottom:max(12px,env(safe-area-inset-bottom));padding:16px 18px 18px;border-radius:18px;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 50px -12px rgba(20,22,50,.28);opacity:0;visibility:hidden;transform:translateY(14px);transition:opacity .3s ease,transform .3s var(--ease),visibility .3s}
+.tall .lm-read.has{opacity:1;visibility:visible;transform:none}
+.tall.away .lm-read{opacity:0;visibility:hidden}
+.tall .lm-top{display:block;padding-right:36px}
+.tall .lm-h{font-size:20px}
+.tall .lm-v:not(:empty){margin-top:4px}
+.tall .lm-read .lm-x{font-size:15px;line-height:1.48}
+.tall .lm-f{font-size:16.5px;white-space:normal}
+.tall .lm-c{display:grid;place-items:center;position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;color:var(--ink2);cursor:pointer}
+.lm-c svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+.nar .pn .nm,.nar .nt{font-size:14px}
+.nar .pn-lik .nm{left:auto;right:0}
+.nar .pn-flow .nm{left:0;right:auto;top:calc(100% + 11px)}
+.nar .lm-res{justify-content:flex-start}
 .abl{display:grid;grid-template-rows:0fr;transition:grid-template-rows .7s var(--ease)}
 .abl.on{grid-template-rows:1fr}
 .abl>div{overflow:hidden;min-height:0}
@@ -787,18 +868,18 @@ body:not(.mo) .cd-replay{display:none}
     </div>
     <figure class="map">
       <div class="mapbar">
-        <button class="btn solid" id="runFwd" type="button">Send a trial through</button>
-        <button class="btn" id="runGrad" type="button">Train the head</button>
-        <label class="sw"><input type="checkbox" id="sgOff"><span>Couple the parts</span></label>
+        <div class="seg" id="lmProg" role="group" aria-label="The trial that runs through the model"><button type="button" data-p="reach" aria-pressed="true">A reach, predicted</button><button type="button" data-p="flip" aria-pressed="false">Three bits, identified</button></div>
+        <div class="lm-run"><button class="pp" id="lmPlay" type="button" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><path class="a" d="M7 4.6v10.8M13 4.6v10.8"/><path class="b" d="M6.6 4.2 15.6 10l-9 5.8z"/></svg></button><input type="range" id="lmT" min="0" max="1000" value="0" aria-label="Time in the trial"><span class="lm-ms" id="lmMs"></span></div>
+        <div class="lm-act"><button class="btn" id="runGrad" type="button">Train the head</button><label class="sw"><input type="checkbox" id="sgOff"><span>Couple the parts</span></label></div>
       </div>
-      <div id="mapBox"></div>
-      <p class="mstatus" id="mapStatus" aria-live="polite"></p>
+      <div class="loom" id="loomFig"><div id="mapBox"></div><div class="lm-read" id="mapStatus" aria-live="polite"></div></div>
+      <p class="lm-cap">Every thread carries a number that a trained model computed on one validation trial. The upper branch runs on a reach recorded in area 2, the lower one on a simulated three-bit flip-flop: two models of one architecture. Recordings offer no ground truth for dynamics and inputs, so the paper&rsquo;s runs on recordings train no head.</p>
       <div class="abl" id="abl"><div><div class="abl-in">
         <p><b>Coupling costs both parts</b>In the paper&rsquo;s ablation, the head&rsquo;s likelihood gradients reach the backbone, and a penalty ties its rollouts to the posterior states. <span class="key"><i style="--c:var(--green)"></i>isolated</span> <span class="key"><i style="--c:var(--pink)"></i>coupled</span></p>
         <svg id="ablModes" role="img"></svg>
         <svg id="ablCo" role="img"></svg>
       </div></div></div>
-      <figcaption class="sr">Transit-map diagram of DLD. The violet backbone line runs from held-in spikes through a GRU encoder and a product of Gaussians with a retrieval prior over condition averages to the posterior latent path, then forks. The blue prediction line runs through the decoder to the rates, an episodic memory, library fusion with weight w and an optional correction, and ends at the predicted rates. The green identification line passes a stop-gradient gate and runs through the dynamics G, the inputs, the rollout and the decoder to the Poisson likelihood.</figcaption>
+      <figcaption class="sr">Diagram of DLD, drawn with the values of two trained models. Threads run from the held-in spikes into a retrieval prior over condition averages and into a bidirectional GRU encoder; a product of the two Gaussians gives the latent path. In the upper branch the decoder turns the path into rates, an episodic memory corrects the held-out neurons, and library fusion with weight w gives the predicted rates. In the lower branch, behind a stop-gradient, the dynamics G and the inputs inferred from the encoder&rsquo;s features and the count innovations give a rollout, which the frozen decoder turns into the rates of a Poisson likelihood.</figcaption>
     </figure>
     <div class="parts">
       <article class="part pv">
@@ -985,12 +1066,13 @@ body:not(.mo) .cd-replay{display:none}
 <script src="motion.js?v=20261222d"></script>
 <script src="sky.js?v=20261222d"></script>
 <script src="story.js?v=20261222d"></script>
-<script src="method.js?v=20261222d"></script>
 <script src="coda.js?v=20261222d"></script>
-<script src="tasks.js?v=20261222d" fetchpriority="low"></script>
-<script src="explore.js?v=20261222d" fetchpriority="low"></script>
+<script src="tasks.js?v=20261222e" fetchpriority="low"></script>
+<script src="explore.js?v=20261222e" fetchpriority="low"></script>
 <script src="problem.js?v=20261222d" fetchpriority="low"></script>
 <script src="cube.js?v=20261222d" fetchpriority="low"></script>
 <script src="results.js?v=20261222d" fetchpriority="low"></script>
+<script src="loom.js?v=20261222e" fetchpriority="low"></script>
+<script src="method.js?v=20261222e" fetchpriority="low"></script>
 </body>
 </html>

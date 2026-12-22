@@ -177,43 +177,20 @@ if (T && tabsEl && cvL && cvR) {
     axes2(ctx, 16, h - 16, 'PC1', 'PC2', 26);
   }
   function area2R(ctx, w, h, st) {
-    if ((st.segR || 'drive') === 'paths') {
-      const Tm = get('area2', 'true'), Dc = get('area2', 'dec'), L = 30, B = U.box(w, h, 24), hl = st.hl;
-      for (let c = 0; c < 16; c++) {
-        const on = hl < 0 || c === hl;
-        ctx.setLineDash(A2.passive[c] ? [5, 4] : []);
-        line2(ctx, Tm, c * L, L, B.X, B.Y); ctx.strokeStyle = U.col('ink', on ? 0.16 : 0.05); ctx.lineWidth = 4; ctx.stroke();
-        line2(ctx, Dc, c * L, L, B.X, B.Y); ctx.strokeStyle = U.cyc(A2.dirs[c], on ? 0.95 : 0.15); ctx.lineWidth = c === hl ? 3 : 1.8; ctx.stroke();
-        ctx.setLineDash([]);
-      }
-      scaleBar(ctx, 16, h - 14, 2 / A2.unitCM * B.s, '2 cm');
-      wheel(ctx, w - 26, 26, 12);
-      return;
+    const Tm = get('area2', 'true'), Dc = get('area2', 'dec'), L = 30, B = U.box(w, h, 24), hl = st.hl;
+    for (let c = 0; c < 16; c++) {
+      const on = hl < 0 || c === hl;
+      ctx.setLineDash(A2.passive[c] ? [5, 4] : []);
+      line2(ctx, Tm, c * L, L, B.X, B.Y); ctx.strokeStyle = U.col('ink', on ? 0.16 : 0.05); ctx.lineWidth = 4; ctx.stroke();
+      line2(ctx, Dc, c * L, L, B.X, B.Y); ctx.strokeStyle = U.cyc(A2.dirs[c], on ? 0.95 : 0.15); ctx.lineWidth = c === hl ? 3 : 1.8; ctx.stroke();
+      ctx.setLineDash([]);
     }
-    const dv = A2.drive, n = dv.passive[0].length, t0 = dv.t0, t1 = t0 + (n - 1) * dv.bin;
-    const pl = 44, pr = 12, pt = 38, pb = 40, top = Math.ceil(dv.top * 1.08 * 2) / 2;
-    const X = t => pl + (t - t0) / (t1 - t0) * (w - pl - pr), Y = v => h - pb - v / top * (h - pt - pb);
-    ctx.strokeStyle = U.col('line'); ctx.lineWidth = 1;
-    for (let v = 0; v <= top + 1e-6; v += 1) { ctx.beginPath(); ctx.moveTo(pl, Y(v)); ctx.lineTo(w - pr, Y(v)); ctx.stroke(); U.text(ctx, String(v), pl - 8, Y(v) + 4, { size: 13, weight: 440, align: 'right', color: U.col('ink3') }); }
-    for (let t = Math.ceil(t0 / 100) * 100; t <= t1; t += 100) U.text(ctx, String(t), X(t), h - pb + 17, { size: 13, weight: 440, align: 'center', color: U.col('ink3') });
-    U.text(ctx, 'ms from onset', w - pr, h - 6, { size: 13.5, align: 'right', weight: 480 });
-    ctx.strokeStyle = U.col('ink', 0.5); ctx.lineWidth = 1.5; ctx.setLineDash([3, 4]);
-    ctx.beginPath(); ctx.moveTo(X(0), pt); ctx.lineTo(X(0), h - pb); ctx.stroke(); ctx.setLineDash([]);
-    const grp = [['active', U.col('ink2')], ['passive', U.col('orange-ink')]];
-    for (const [g, c] of grp) {
-      const curves = dv[g];
-      for (const cv of curves) { ctx.beginPath(); cv.forEach((v, i) => (i ? ctx.lineTo(X(t0 + i * dv.bin), Y(v)) : ctx.moveTo(X(t0), Y(v)))); ctx.strokeStyle = c; ctx.globalAlpha = 0.3; ctx.lineWidth = 1.3; ctx.stroke(); ctx.globalAlpha = 1; }
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) { const v = curves.reduce((s, cv) => s + cv[i], 0) / curves.length; if (i) ctx.lineTo(X(t0 + i * dv.bin), Y(v)); else ctx.moveTo(X(t0), Y(v)); }
-      ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.stroke();
-    }
-    U.text(ctx, 'drive / its mean', pl - 36, pt - 17, { size: 13.5, weight: 480 });
-    legend(ctx, [{ t: 'passive bump', color: U.col('orange-ink'), lw: 3 }, { t: 'active reach', color: U.col('ink2'), lw: 3 }], w - 140, pt + 14);
+    scaleBar(ctx, 16, h - 14, 2 / A2.unitCM * B.s, '2 cm');
+    wheel(ctx, w - 26, 26, 12);
   }
-  function area2Pick(side, mx, my, w, h, st) {
+  function area2Pick(side, mx, my, w, h) {
     const B = U.box(w, h, 24);
-    if (!side) return nearest(get('area2', 'P'), 16, 18, B.X, B.Y, mx, my);
-    return (st.segR || 'drive') === 'paths' ? nearest(get('area2', 'dec'), 16, 30, B.X, B.Y, mx, my) : -1;
+    return side ? nearest(get('area2', 'dec'), 16, 30, B.X, B.Y, mx, my) : nearest(get('area2', 'P'), 16, 18, B.X, B.Y, mx, my);
   }
 
   function dmfcL(ctx, w, h) {
@@ -373,15 +350,13 @@ if (T && tabsEl && cvL && cvR) {
       ariaR: 'Hand paths of one trial per condition: measured in gray, decoded from DLD rates in color; they fan out in all directions.' },
     { id: 'area2', grp: 0, name: 'Area2_Bump', line: 'reaches and passive bumps',
       tags: ['monkey', 'somatosensory cortex', 'Neural Latents Benchmark'],
-      blurb: 'On some trials a monkey reaches to one of eight targets; on others a motor bumps its hand in one of eight directions (Chowdhury et al., 2020). Area 2 of somatosensory cortex responds to both. The second plot shows the size of the input that DLD’s generative head infers, aligned to the onset of the bump or the reach.',
-      capL: 'Condition means of DLD’s rates, −100 to 240 ms', capR: '',
-      segR: [['drive', 'drive'], ['paths', 'hand paths']],
-      capRFor: st => ((st.segR || 'drive') === 'paths' ? 'Hand paths, condition means: measured (gray), decoded (color)' : 'Size of the inferred drive: three heads (thin) and their mean'),
+      blurb: 'On some trials a monkey reaches to one of eight targets; on others a motor bumps its hand in one of eight directions (Chowdhury et al., 2020). Area 2 of somatosensory cortex responds to both, along different paths of its population state. Point at or tap a curve to find its condition in the other plot.',
+      capL: 'Condition means of DLD’s rates, −100 to 240 ms', capR: 'Hand paths, condition means: measured (gray), decoded from DLD’s rates (color)',
       L: area2L, R: area2R, pick: area2Pick,
       nums: [['velocity R², 20 ms', '0.907', 'best behavior-supervised model 0.889'], ['PSTH R² with the correction', '0.889', 'validation trials, +0.015 over the readout'], ['training trials identified by condition', '0.93', 'other datasets 0.13–0.55']],
-      note: () => 'The drive peaks at the onset of passive bumps, an external input, and not at the onset of active reaches.',
+      note: () => 'Color: direction of the reach or the bump. Backbone of seed 1, before the readout; velocity R² of the decoded paths ' + A2.velR2.toFixed(3) + ', averaged over reaches and bumps.',
       ariaL: 'Condition-averaged trajectories for eight active reaches and eight passive bumps, colored by direction.',
-      ariaR: 'Inferred input drive against time from onset: it peaks at the onset of passive bumps; for active reaches it stays flat around onset and rises later.' },
+      ariaR: 'Condition-averaged hand paths of eight reaches and eight bumps: measured in gray, decoded from DLD rates in color; the decoded paths follow the measured ones.' },
     { id: 'dmfc', grp: 0, name: 'DMFC_RSG', line: 'ready, set, go: timing an interval',
       tags: ['monkey', 'frontal cortex', 'Neural Latents Benchmark'],
       blurb: 'A monkey measures the interval between two flashes, ready and set, and reproduces it by responding at go (Sohn et al., 2019). In frontal cortex, the population’s speed between set and go depends on the interval: on longer produced intervals tp, the state moves more slowly.',

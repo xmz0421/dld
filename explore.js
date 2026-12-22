@@ -396,7 +396,7 @@ if (T && tabsEl && cvL && cvR) {
       blurb: 'A monkey moves to targets that appear at random on a grid, continuously, so no two reaches repeat a condition (O’Doherty et al., 2017). There are no condition averages to retrieve, and the benchmark scores no PSTH here.',
       capL: 'First PC of DLD’s rates (blue) and hand speed (gray), four trials of 600 ms', capR: 'Hand paths of 40 trials: measured (gray), decoded (color)',
       L: rttL, R: rttR,
-      nums: [['velocity R², this backbone', T.rtt.velR2.toFixed(3), 'validation trials'], ['PC1 vs hand speed', 'r = ' + T.rtt.rSpeed.toFixed(2), 'over all bins'], ['comparisons led', leads('MC_RTT') || '0 of 6', '']],
+      nums: [['velocity R², this backbone', T.rtt.velR2.toFixed(3), 'validation trials'], ['PC1 vs hand speed', '<i class="m">r</i> = ' + T.rtt.rSpeed.toFixed(2), 'over all bins'], ['comparisons led', leads('MC_RTT') || '0 of 6', '']],
       note: () => 'The readout relies on repeated conditions: DLD trails in all six MC_RTT comparisons.',
       ariaL: 'Four trials: the first principal component of DLD rates follows hand speed.',
       ariaR: 'Hand paths of forty trials, measured in gray and decoded in color.' },
@@ -520,11 +520,11 @@ if (T && tabsEl && cvL && cvR) {
     const dl = U.$('#taskNums'); dl.textContent = '';
     for (const [k, v, sub] of t.nums) {
       const d = document.createElement('div'), dt = document.createElement('dt'), dd = document.createElement('dd');
-      dt.textContent = k; dd.textContent = v;
-      if (sub) { const s = document.createElement('small'); s.textContent = '  ' + sub; dd.appendChild(s); }
+      dt.innerHTML = U.math(k); dd.innerHTML = v;
+      if (sub) { const s = document.createElement('small'); s.innerHTML = '  ' + U.math(sub); dd.appendChild(s); }
       d.append(dt, dd); dl.appendChild(d);
     }
-    U.$('#taskNote').innerHTML = t.note();
+    U.$('#taskNote').innerHTML = U.math(t.note());
     draw();
     if (focusSafe && innerWidth <= 980) tab.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: U.RM ? 'auto' : 'smooth' });
   }

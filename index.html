@@ -75,9 +75,9 @@ a:hover{text-decoration-color:currentColor}
 p{margin:0 0 1em}
 h1,h2,h3,h4{margin:0;font-weight:590;font-stretch:117%;letter-spacing:-.034em;line-height:1.02}
 h2{font-size:clamp(33px,4.15vw,58px);text-wrap:balance}
-h3{font-size:23px;font-weight:610;font-stretch:110%;letter-spacing:-.018em;line-height:1.18}
+h3{font-size:23px;font-weight:610;font-stretch:110%;letter-spacing:-.018em;line-height:1.18;text-wrap:balance}
 h4{font-size:17.5px;font-weight:640;font-stretch:105%;letter-spacing:-.008em;line-height:1.28}
-.m{font-family:var(--math);font-style:italic;font-size:1.1em;letter-spacing:0;font-stretch:100%;font-weight:400}
+.m{font-family:var(--math);font-style:italic;font-size:1.1em;letter-spacing:0;font-stretch:100%;font-weight:400;line-height:0}
 sub,sup{line-height:0;font-size:.72em}
 .wrap{max-width:1240px;margin:0 auto;padding:0 28px}
 :focus-visible{outline:2px solid var(--blue);outline-offset:3px;border-radius:5px}
@@ -325,7 +325,7 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 .plot canvas{width:100%;height:clamp(290px,27vw,360px)}
 .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0 28px;margin:26px 0 0;padding:0}
 .nums div{border-top:1px solid var(--line);padding:12px 0 4px}
-.nums dt{font-size:14px;color:var(--ink2);line-height:1.35}
+.nums dt{font-size:14px;color:var(--ink2);line-height:1.35;text-wrap:pretty}
 .nums dd{margin:4px 0 0;font-weight:570;font-stretch:112%;font-size:30px;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.15}
 .nums dd small{display:block;font-size:14px;font-weight:440;color:var(--ink2);font-stretch:100%;letter-spacing:0;margin-top:3px}
 .panel .note{font-size:15px;color:var(--ink2);margin:18px 0 0;max-width:84ch;text-wrap:pretty}
@@ -378,7 +378,7 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 .cube{position:relative;margin:0;padding:18px 20px 0;min-width:0;border-left:1px solid var(--line2)}
 .cube:first-of-type{border-left:0;padding-left:0}.cube:last-child{padding-right:0}
 .cube h3{font-size:19px;font-stretch:108%;margin:0 0 3px}
-.cube .who{margin:0;font-size:14px;color:var(--ink2);line-height:1.4;min-height:2.8em}
+.cube .who{margin:0;font-size:14px;color:var(--ink2);line-height:1.4;min-height:2.8em;text-wrap:balance}
 .cube canvas{width:100%;height:clamp(250px,23vw,310px);cursor:grab;touch-action:pan-y}
 .cube canvas:active{cursor:grabbing}
 .tally{display:flex;align-items:center;gap:5px;margin:0;font-size:15px;font-weight:560;color:var(--c)}
@@ -416,7 +416,7 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 #nlbGrid{container-type:inline-size;margin-top:18px}
 .nlbin{display:flex;flex-direction:column;gap:16px}
 .nlbg{display:grid;grid-template-columns:auto repeat(4,minmax(30px,46px));gap:5px;align-items:center;justify-content:start}
-@container (min-width:450px){.nlbin{flex-direction:row;gap:18px}.nlbg{grid-template-columns:auto repeat(4,minmax(28px,46px))}.nlbg.b5{grid-template-columns:0 repeat(4,minmax(28px,46px))}.nlbg.b5 .rl{width:0;padding:0;overflow:hidden;visibility:hidden}}
+@container (min-width:450px){.nlbin{flex-direction:row;gap:18px}.nlbg{--c:clamp(28px,(100cqw - 160px)/8,46px);grid-template-columns:auto repeat(4,var(--c))}.nlbg.b5{grid-template-columns:0 repeat(4,var(--c))}.nlbg.b5 .rl{width:0;padding:0;overflow:hidden;visibility:hidden}}
 .nlbg .gh{font-size:13px;color:var(--ink2);text-align:center;line-height:1.1}
 .nlbg .gh.grp{grid-column:span 4;font-weight:560;color:var(--ink);border-bottom:1px solid var(--line);padding-bottom:6px}
 .nlbg .rl{font-size:14px;font-weight:540;white-space:nowrap;padding-right:12px}
@@ -570,7 +570,7 @@ body:not(.mo) .tw-pin{position:relative;top:0;height:auto;padding:110px 0}
 .strike b:nth-child(1){left:0;width:36%}.strike b:nth-child(2){left:36%;width:30%}.strike b:nth-child(3){left:66%;width:34%}
 body:not(.mo) .strike{display:none}
 .cd-by{display:flex;align-items:center;gap:14px;margin:46px 0 0;font-size:15.5px;color:#c3cae2}
-.cd-by a{color:#eef0fb}
+.cd-by a{color:#eef0fb;text-wrap:balance}
 .cd-dash{flex:none;width:40px;height:1.5px;background:linear-gradient(90deg,#4aeeba,#ff9a6e)}
 .mo .cd-by{opacity:0;transform:translateY(12px);transition:opacity .8s ease,transform .8s ease}
 .mo .cd-by.lit{opacity:1;transform:none}
@@ -860,8 +860,8 @@ body:not(.mo) .cd-replay{display:none}
       </div>
       <div>
         <h3>Inputs, backbone to head</h3>
-        <svg id="slope" role="img" aria-label="Input R squared of the backbone and of the head: 0.064 to 0.132 on 3BFF, 0.164 to 0.349 on RandomTarget, 0.029 to 0.145 on MultiTask, 0.035 to 0.094 on CDM. LFADS: 0.202 on 3BFF, 0.536 on RandomTarget, 0.018 on MultiTask."></svg>
-        <p class="cap">Input <i class="m">R</i><sup>2</sup>, means over seeds. The head is ahead in all 14 pairs on the same backbone.</p>
+        <svg id="slope" role="img" aria-label="Input R squared of the backbone and of the head: 0.064 to 0.132 on 3BFF, 0.164 to 0.349 on RandomTarget, 0.029 to 0.145 on MultiTask, 0.035 to 0.094 on CDM. LFADS: 0.202 on 3BFF, 0.536 on RandomTarget, 0.018 on MultiTask, 0.026 on CDM."></svg>
+        <p class="cap">Input <i class="m">R</i><sup>2</sup>, means over seeds. On these four networks the head is ahead in all 14 pairs on the same backbone; on PCM neither recovers the inputs. Faint: LFADS on CDM, not preregistered.</p>
       </div>
     </div>
     <p class="versus">Across 25 shared comparisons on the five networks, the head leads LangevinFlow in <b>22</b> and FINDR in <b>19</b>, although FINDR receives the true inputs. In our runs, DLD also had the shortest mean training time on four of the five.</p>
@@ -969,18 +969,18 @@ body:not(.mo) .cd-replay{display:none}
 
 <div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Figure"><button type="button" id="lbClose" aria-label="Close">&times;</button><img id="lbImg" alt=""></div>
 
-<script src="data.js?v=20261222" fetchpriority="high"></script>
-<script src="core.js?v=20261222" fetchpriority="high"></script>
-<script src="silk.js?v=20261222" fetchpriority="high"></script>
+<script src="data.js?v=20261222b" fetchpriority="high"></script>
+<script src="core.js?v=20261222b" fetchpriority="high"></script>
+<script src="silk.js?v=20261222b" fetchpriority="high"></script>
 <script src="hero.js?v=20261222" fetchpriority="high"></script>
 <script src="motion.js?v=20261222"></script>
 <script src="story.js?v=20261222"></script>
 <script src="method.js?v=20261222"></script>
 <script src="coda.js?v=20261222"></script>
 <script src="tasks.js?v=20261222" fetchpriority="low"></script>
-<script src="explore.js?v=20261222" fetchpriority="low"></script>
+<script src="explore.js?v=20261222b" fetchpriority="low"></script>
 <script src="problem.js?v=20261222" fetchpriority="low"></script>
 <script src="cube.js?v=20261222" fetchpriority="low"></script>
-<script src="results.js?v=20261222" fetchpriority="low"></script>
+<script src="results.js?v=20261222b" fetchpriority="low"></script>
 </body>
 </html>

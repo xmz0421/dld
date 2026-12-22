@@ -237,7 +237,7 @@ if (sl && D) {
       U.svg('line', { x1: X(0), y1: y, x2: W, y2: y, stroke: 'var(--line2)', 'stroke-width': 1 }, g);
       U.svg('line', { x1: X(d.backbone), y1: y, x2: X(d.head), y2: y, stroke: 'var(--green)', 'stroke-width': 2.4, pathLength: 1, class: 'stm' }, g);
       if (d.lfads !== null) {
-        const e = U.svg('g', {}, g), tt = U.svg('title', {}, e); tt.textContent = 'LFADS ' + d.lfads.toFixed(3);
+        const e = U.svg('g', d.aside ? { opacity: 0.45 } : {}, g), tt = U.svg('title', {}, e); tt.textContent = 'LFADS ' + d.lfads.toFixed(3) + (d.aside ? ', not preregistered' : '');
         U.svg('line', { x1: X(d.lfads), y1: y - 8, x2: X(d.lfads), y2: y + 8, stroke: 'var(--pink)', 'stroke-width': 2.4 }, e);
       }
       U.svg('circle', { cx: X(d.backbone), cy: y, r: 4, fill: 'var(--violet)' }, g);
@@ -267,7 +267,7 @@ if (grid && out && D) {
     const head = ds + ', ' + (k < 4 ? '20 ms' : '5 ms') + ', ' + met;
     if (!c) return { html: '<span class="w">' + ds + ': no PSTH here, because its reaches never repeat a condition.</span>', aria: head + ': not scored' };
     return {
-      html: '<span class="w">' + head + '</span><span class="v' + (c.lead ? ' win' : '') + '"><b>' + fmt3(c.dld) + '</b>DLD</span><span class="v"><b>' + fmt3(c.comp) + '</b>best comparable model</span>',
+      html: '<span class="w">' + U.math(head) + '</span><span class="v' + (c.lead ? ' win' : '') + '"><b>' + fmt3(c.dld) + '</b>DLD</span><span class="v"><b>' + fmt3(c.comp) + '</b>best comparable model</span>',
       aria: head + ': DLD ' + fmt3(c.dld) + ', best comparable single model ' + fmt3(c.comp) + '. ' + (c.lead ? 'DLD leads.' : 'The comparator leads.')
     };
   };
@@ -322,8 +322,8 @@ if (fc && ws && wo && D) {
     }
     ctx.strokeStyle = U.col('line'); ctx.beginPath(); ctx.moveTo(R.x, R.y + R.h); ctx.lineTo(R.x + R.w, R.y + R.h); ctx.stroke();
     for (const v of [0.78, 0.82, 0.86, 0.9]) U.text(ctx, v.toFixed(2), X(v), R.y + R.h + 20, { size: 13, weight: 440, align: v === 0.9 ? 'right' : 'center', color: U.col('ink3') });
-    U.text(ctx, 'PSTH R², averages over trials', R.x + R.w, R.y + R.h + 43, { size: 14, align: 'right', color: U.col('ink2') });
-    U.text(ctx, 'velocity R², single trials', 0, 14, { size: 14, color: U.col('ink2') });
+    U.rich(ctx, 'PSTH R², averages over trials', R.x + R.w, R.y + R.h + 43, { size: 14, align: 'right', color: U.col('ink2') });
+    U.rich(ctx, 'velocity R², single trials', 0, 14, { size: 14, color: U.col('ink2') });
     F.forEach((f, i) => {
       ctx.strokeStyle = U.col('blue', [1, 0.62, 0.38][i]); ctx.lineWidth = 2; ctx.lineJoin = ctx.lineCap = 'round';
       ctx.beginPath(); f.line.forEach((p, j) => (j ? ctx.lineTo(X(p[0]), Y(p[1])) : ctx.moveTo(X(p[0]), Y(p[1])))); ctx.stroke();

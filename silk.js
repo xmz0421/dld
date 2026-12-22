@@ -95,10 +95,13 @@ const GREEN = a => 'rgba(74,238,186,' + a + ')', TANG = a => 'rgba(255,154,110,'
 U.lit = {
   GREEN, TANG, W, MINT,
   maths: { italic: true, font: U.MATH, size: 22, weight: 400, align: 'center' },
+  /* a label with a dark edge that keeps it legible over the threads; the edge fades together with the letters */
   halo(ctx, s, x, y, color, o = {}) {
+    const al = parseFloat(color.slice(color.lastIndexOf(',') + 1));
+    if (!(al > 0.004)) return;
     ctx.font = (o.italic ? 'italic ' : '') + (o.weight || 500) + ' ' + (o.size || 14) + 'px ' + (o.font || U.SANS);
     ctx.textAlign = o.align || 'left'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,14,24,.72)'; ctx.strokeText(s, x, y);
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(6,14,24,' + 0.72 * al + ')'; ctx.strokeText(s, x, y);
     ctx.fillStyle = color; ctx.fillText(s, x, y);
   },
   dot(ctx, x, y, r = 7) {

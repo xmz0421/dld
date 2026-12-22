@@ -109,6 +109,21 @@ U.text = (ctx, s, x, y, o = {}) => {
   ctx.fillText(s, x, y);
   return ctx.measureText(s).width;
 };
+/* the same for labels with R²: the letter in the maths italic and the 2 raised, as in the text */
+U.rich = (ctx, s, x, y, o = {}) => {
+  const z = o.size || 13, wt = (o.weight || 500) + ' ', runs = [];
+  s.split('R²').forEach((t, i) => {
+    if (i) runs.push(['R', 'italic ' + wt + z * 1.12 + 'px ' + U.MATH, 0, 0.6], ['2', wt + z * 0.72 + 'px ' + U.SANS, z * 0.36, 0]);
+    if (t) runs.push([t, wt + z + 'px ' + U.SANS, 0, 0]);
+  });
+  const W = runs.map(r => { ctx.font = r[1]; return ctx.measureText(r[0]).width + r[3]; }), sum = W.reduce((a, b) => a + b, 0);
+  let px = x - (o.align === 'right' ? sum : o.align === 'center' ? sum / 2 : 0);
+  ctx.fillStyle = o.color || U.col('ink2'); ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  runs.forEach((r, i) => { ctx.font = r[1]; ctx.fillText(r[0], px, y - r[2]); px += W[i]; });
+  return sum;
+};
+/* and for strings that go into the page as HTML */
+U.math = s => s.replace(/R²/g, '<i class="m">R</i><sup>2</sup>');
 U.arrow = (ctx, x0, y0, x1, y1, color, width = 2, head = 9) => {
   const a = Math.atan2(y1 - y0, x1 - x0), L = Math.hypot(x1 - x0, y1 - y0);
   if (L < 2) return;

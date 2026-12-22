@@ -842,7 +842,7 @@ body:not(.mo) .cd-replay{display:none}
       </div>
       <div class="card">
         <h3>The predictor's own split</h3>
-        <svg id="slope" viewBox="0 0 320 236" role="img" aria-label="Input R squared of the predictor's own flow and of the generative head on three tasks: 0.046 to 0.132 on 3BFF, 0.048 to 0.284 on RandomTarget, 0.028 to 0.117 on MultiTask."></svg>
+        <svg id="slope" viewBox="0 0 320 236" role="img" aria-label="Input R squared of the predictor's own flow and of the generative head on three tasks: 0.064 to 0.132 on 3BFF, 0.164 to 0.349 on RandomTarget, 0.029 to 0.145 on MultiTask."></svg>
         <p class="cap">On the same backbone, the predictor's own flow, driven by the inputs it infers, predicts held-out neurons as well as the head (co-bps 0.109 vs 0.108), yet keeps five of the eight attractors on average, and its inputs match the network's less well.</p>
       </div>
     </div>
@@ -879,7 +879,7 @@ body:not(.mo) .cd-replay{display:none}
     <ul class="lims">
       <li><b>Reaches that never repeat</b>The readout relies on repeated conditions: DLD trails in all six MC_RTT cells.</li>
       <li><b>Interval timing</b>It trails in tp corr on DMFC_RSG at both bin sizes.</li>
-      <li><b>Some inputs</b>LFADS recovers the inputs of 3BFF (0.202 vs 0.132) and of RandomTarget (0.536 vs 0.284) better, and leads in DSA and reverse State <i class="m">R</i><sup>2</sup> on CDM.</li>
+      <li><b>Some inputs</b>LFADS recovers the inputs of 3BFF (0.202 vs 0.132) and of RandomTarget (0.536 vs 0.349) better, and leads in DSA and reverse State <i class="m">R</i><sup>2</sup> on CDM.</li>
       <li><b>Phase-coded memory</b>Without the true inputs, the head does not recover PCM's latent state.</li>
     </ul>
   </div>
@@ -895,7 +895,7 @@ body:not(.mo) .cd-replay{display:none}
         <div class="plinks" id="paperLinks"></div>
         <div class="abs">
           <h3>Abstract</h3>
-          <p>Latent dynamical models of neural populations are ranked by how well they predict activity, yet they are used to identify the dynamics and inputs through which a circuit computes. Predictions cannot settle that question: any state-dependent part of the inputs can be moved into the dynamics without changing what a model predicts from the inputs it infers, so the split a model reports is set by its input prior. We propose Decoupled Latent Dynamics (DLD), which gives the two goals to separate parts: a retrieval readout on a frozen backbone predicts without altering the dynamics, and a gradient-isolated generative head fits dynamics and inputs without altering a prediction. We prove that, given the latent states, the split is identified when the inputs are mean-independent of the state and vanish at rest. For the readout, we show that calibrated fusion with condition averages trades trial-averaged fidelity against single-trial accuracy along a convex frontier. On the Neural Latents Benchmark, DLD outperforms the best comparable single model in 40 of 54 dataset, bin-size and metric cells, and every entry, ensembles included, in 37. On task-trained networks with known dynamics, its zero-input flow keeps all eight attractors of a 3-bit flip-flop on every backbone, where LFADS and the recent LangevinFlow, which predict about as well, keep two or three and one. LFADS recovers the flip-flop's pulse inputs better (<i class="m">R</i><sup>2</sup> 0.20 vs. 0.13) and a multitask network's inputs worse (0.02 vs. 0.12).</p>
+          <p>Latent dynamical models of neural populations are ranked by how well they predict activity, yet they are used to identify the dynamics and inputs through which a circuit computes. Predictions cannot settle that question: any state-dependent part of the inputs can be moved into the dynamics without changing what a model predicts from the inputs it infers, so the split a model reports is set by its input prior. We propose Decoupled Latent Dynamics (DLD), which gives the two goals to separate parts: a retrieval readout on a frozen backbone predicts without altering the dynamics, and a gradient-isolated generative head fits dynamics and inputs without altering a prediction. We prove that, given the latent states, the split is identified when the inputs are mean-independent of the state and vanish at rest. For the readout, we show that calibrated fusion with condition averages trades trial-averaged fidelity against single-trial accuracy along a convex frontier. On the Neural Latents Benchmark, DLD outperforms the best comparable single model in 40 of 54 dataset, bin-size and metric cells, and every entry, ensembles included, in 37. On task-trained networks with known dynamics, its zero-input flow keeps all eight attractors of a 3-bit flip-flop on every backbone, where LFADS and the recent LangevinFlow, which predict about as well, keep two or three and one. LFADS recovers the flip-flop's pulse inputs better (<i class="m">R</i><sup>2</sup> 0.202 vs. 0.132) and a multitask network's inputs worse (0.018 vs. 0.145).</p>
         </div>
       </div>
       <aside class="card bib" id="cite" aria-labelledby="cT">
@@ -947,13 +947,13 @@ body:not(.mo) .cd-replay{display:none}
 
 <div class="lb" id="lightbox" role="dialog" aria-modal="true" aria-label="Figure"><button type="button" id="lbClose" aria-label="Close">&times;</button><img id="lbImg" alt=""></div>
 
-<script src="data.js"></script>
+<script src="data.js?v=dc4f627"></script>
 <script src="tasks.js"></script>
 <script src="core.js"></script>
 <script src="hero.js?v=e8dfd54"></script>
-<script src="explore.js"></script>
+<script src="explore.js?v=fadbf03"></script>
 <script src="method.js"></script>
-<script src="results.js"></script>
+<script src="results.js?v=87db2e1"></script>
 <script src="story.js?v=1447da1"></script>
 <script src="motion.js?v=ef10616"></script>
 <script src="coda.js"></script>

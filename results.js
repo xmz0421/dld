@@ -145,12 +145,12 @@ if (inCv && D) {
 /* ------------------------------------------------------------------ the predictor's own split */
 const sl = U.$('#slope');
 if (sl) {
-  const ROWS = [['3BFF', 0.046, 0.132], ['RandomTarget', 0.048, 0.284], ['MultiTask', 0.028, 0.117]];
+  const ROWS = [['3BFF', 0.064, 0.132], ['RandomTarget', 0.164, 0.349], ['MultiTask', 0.029, 0.145]];
   const draw = () => {
     const W = Math.max(240, Math.round(sl.getBoundingClientRect().width)), H = 236, pl = 8, pr = 14, top = 64, step = 56, axY = top + 2 * step + 32;
     sl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
     sl.textContent = '';
-    const x = v => pl + v / 0.3 * (W - pl - pr);
+    const x = v => pl + v / 0.4 * (W - pl - pr);
     const T2 = (s, a, cls, style) => { const t = U.svg('text', a, sl); t.textContent = s; if (cls) t.setAttribute('class', cls); if (style) Object.assign(t.style, style); return t; };
     const sans = { fontFamily: 'var(--sans)' };
     /* legend */
@@ -160,11 +160,11 @@ if (sl) {
     U.svg('circle', { cx: lx + 6, cy: 14, r: 6.5, fill: 'var(--green)' }, sl);
     T2('generative head', { x: lx + 17, y: 18.5, fill: 'var(--ink2)', 'font-size': 12.5 }, null, sans);
     /* grid */
-    for (const v of [0.1, 0.2, 0.3]) {
+    for (const v of [0.1, 0.2, 0.3, 0.4]) {
       U.svg('line', { x1: x(v), y1: 34, x2: x(v), y2: axY, stroke: 'var(--line)', 'stroke-width': 1, 'stroke-dasharray': '2 4' }, sl);
-      T2(v.toFixed(1), { x: x(v), y: axY + 16, 'text-anchor': v === 0.3 ? 'end' : 'middle', fill: 'var(--ink2)', 'font-size': 12 }, null, sans);
+      if (x(v) > 66) T2(v.toFixed(1), { x: x(v), y: axY + 16, 'text-anchor': v === 0.4 ? 'end' : 'middle', fill: 'var(--ink2)', 'font-size': 12 }, null, sans);
     }
-    U.svg('line', { x1: x(0), y1: axY, x2: x(0.3), y2: axY, stroke: 'var(--line)', 'stroke-width': 1.5 }, sl);
+    U.svg('line', { x1: x(0), y1: axY, x2: x(0.4), y2: axY, stroke: 'var(--line)', 'stroke-width': 1.5 }, sl);
     const ax = T2('input ', { x: pl, y: axY + 16, fill: 'var(--ink)', 'font-size': 12.5, 'font-weight': 600 }, null, sans);
     const r2 = U.svg('tspan', { 'font-style': 'italic' }, ax); r2.textContent = 'R';
     r2.style.fontFamily = 'var(--math)';
@@ -176,7 +176,7 @@ if (sl) {
       U.svg('path', { d: `M${xb - 8} ${y} L${xb - 17} ${y - 5.5} L${xb - 17} ${y + 5.5} Z`, fill: 'var(--green)' }, sl);
       U.svg('circle', { cx: xa, cy: y, r: 6, fill: 'var(--bg)', stroke: 'var(--ink2)', 'stroke-width': 2.4 }, sl);
       U.svg('circle', { cx: xb, cy: y, r: 7, fill: 'var(--green)' }, sl);
-      T2(a.toFixed(3), { x: xa - 6, y: y + 21, fill: 'var(--ink2)', 'font-size': 12.5 }, null, sans);
+      T2(a.toFixed(3), { x: Math.max(pl, Math.min(xa - 6, xb - 57)), y: y + 21, fill: 'var(--ink2)', 'font-size': 12.5 }, null, sans);
       const end = xb + 20 > W;
       T2(b.toFixed(3), { x: end ? xb + 7 : xb, y: y + 21, 'text-anchor': end ? 'end' : 'middle', fill: 'var(--green-ink)', 'font-size': 12.5, 'font-weight': 700 }, null, sans);
     });

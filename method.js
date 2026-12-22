@@ -1,11 +1,11 @@
 {
 'use strict';
-/* DLD as one weave, told in five views: the whole model, its three parts, and the gate between them.
-   Pictures are quantities, rings are operations, and every thread between them is one number that a trained model computed
-   on one validation trial (loom.js, written by tools/export_loom.py). A reach in Area2_Bump runs through the backbone and
+/* DLD as one weave that reads like a sentence, told in five views: the whole model, its three parts, and the gate between them.
+   Words are computations and stand on the threads, pictures are data, and every thread is one number that a trained model
+   computed on one validation trial (loom.js, written by tools/export_loom.py). A reach in Area2_Bump runs through the backbone and
    the readout; a flip-flop trial runs through the head, because recordings have no true dynamics to compare it with.
-   A view is a table of positions and widths. Between two views everything moves on straight interpolation, so a ring opens
-   into its picture and a bundle spreads into its threads. The threads are strips on one WebGL canvas (without WebGL: lines
+   A view is a table of positions and widths. Between two views everything moves on springs, so a word opens into its parts
+   and a bundle spreads into its threads. The threads are strips on one WebGL canvas (without WebGL: lines
    on a 2D canvas); the pictures are small canvases over it. */
 const U = window.DLDU, D = U.D, LM = window.DLD_LOOM;
 const { clamp, lerp, $, $$ } = U;
@@ -73,146 +73,167 @@ if (fig && box && LM) {
 
   /* ================================================================ the parts */
   const M = s => '<i class="m">' + s + '</i>', ss = (a, b) => '<span class="ss"><span>' + a + '</span><span>' + b + '</span></span>', hat = s => '<span class="ht">' + s + '</span>', til = s => '<span class="ht tilde">' + s + '</span>', nb = s => '<span class="nb">' + s + '</span>';
-  /* name, formula, the sign in its ring, colour */
+  /* name, colour, sign of a plain operation, what it does in one line, formula */
   const PART = {
-    y: ['Spikes', '', '', 'violet'],
-    pi: ['Retrieval prior', '<i>π</i>(<i>c</i>, <i>s</i>) ∝ exp(<i>ℓ</i>(<i>c</i>, <i>s</i>) / <i>τ</i>)', 'π', 'violet'],
-    enc: ['Evidence encoder', '<i>h</i> = BiGRU(<i>y</i>)', 'h', 'violet'],
-    prod: ['Product of experts', '', '×', 'violet'],
-    z: ['Latent path ' + M('z'), '', '', 'violet'],
-    dec: ['Decoder', '', 'D', 'blue'],
-    lam: ['Rates ' + hat(M('λ')), 'log ' + hat('<i>λ</i>') + '<sub><i>t</i></sub> = <i>D</i>(<i>z<sub>t</sub></i>)', '', 'blue'],
-    mem: ['Episodic memory', '', '+', 'blue'],
-    lib: ['Condition library ' + M('L'), '', '', 'violet'],
-    fus: ['Library fusion', til('<i>λ</i>') + ' = <i>λ</i><sup>1−<i>w</i></sup> <i>L</i><sup><i>w</i></sup>', 'w', 'blue'],
-    out: ['Predicted rates ' + til(M('λ')), '', '', 'blue'],
-    sg: ['Stop-gradient', '', '', 'ink'],
-    G: ['Dynamics ' + M('G'), '<i>G</i>(<i>z</i>) = <i>F</i><sub>pred</sub>(<i>z</i>) <span class="rs">+ <i>W</i><sub>2</sub> tanh(<i>W</i><sub>1</sub><i>z</i> + <i>b</i><sub>1</sub>) + <i>b</i><sub>2</sub></span>', '', 'green'],
-    inp: ['Inputs ' + M('û'), '<i>û<sub>t</sub></i> = <i>W</i> [<i>h<sub>t</sub></i> − <i>h</i><sub><i>t</i>−1</sub>, <i>y<sub>t</sub></i> − ' + hat('<i>λ</i>') + '<sub><i>t</i></sub>]', 'W', 'orange'],
-    plus: ['Rollout', '<i>z</i><sub><i>t</i>+1</sub> = <i>G</i>(<i>z<sub>t</sub></i>) + <i>B</i><sub>head</sub><i>û<sub>t</sub></i>', '+', 'green'],
-    dec2: ['Decoder', '', 'D', 'green'],
-    lik: ['Poisson likelihood', '', '', 'green']
+    y: ['Spikes', 'violet'],
+    bb: ['Shared backbone', 'violet'],
+    pi: ['Retrieval prior', 'violet', '', 'Which known condition do the spikes resemble?', '<i>π</i>(<i>c</i>, <i>s</i>) ∝ exp(<i>ℓ</i>(<i>c</i>, <i>s</i>) / <i>τ</i>)'],
+    enc: ['Evidence encoder', 'violet', '', 'Reads the spikes forward and backward in time.', '<i>h</i> = BiGRU(<i>y</i>)'],
+    prod: ['Product of experts', 'violet', '×'],
+    z: ['Latent path ' + M('z'), 'violet'],
+    ro: ['Retrieval readout', 'blue'],
+    dec: ['Decoder', 'blue', '', '', 'log ' + hat('<i>λ</i>') + '<sub><i>t</i></sub> = <i>D</i>(<i>z<sub>t</sub></i>)'],
+    lib: ['Library fusion', 'blue', '', 'Blends the held-in rates with the average of the retrieved conditions.', til('<i>λ</i>') + ' = <i>λ</i><sup>1−<i>w</i></sup> <i>L</i><sup><i>w</i></sup>'],
+    mem: ['Episodic memory', 'blue', '', 'Corrects the held-out rates with errors made at similar moments.', nb('log <i>λ</i><sup>mem</sup> = log ' + hat('<i>λ</i>')) + ' ' + nb('+ <i>g</i><sub>1</sub> log(<i>m<sup>Y</sup></i>/<i>m<sup>P</sup></i>)') + ' ' + nb('+ <i>g</i><sub>2</sub> log(<i>m<sup>P</sup></i>/' + hat('<i>λ</i>') + ')')],
+    out: ['Predicted rates', 'blue'],
+    hid: ['Held-out rates', 'blue'],
+    sg: ['Stop-gradient', 'ink'],
+    gh: ['Generative head', 'green'],
+    G: ['Dynamics ' + M('G'), 'green', '', 'Where the state goes by itself.', nb('<i>G</i>(<i>z</i>) = <i>F</i><sub>pred</sub>(<i>z</i>)') + ' <span class="rs">' + nb('+ <i>W</i><sub>2</sub> tanh(<i>W</i><sub>1</sub><i>z</i> + <i>b</i><sub>1</sub>) + <i>b</i><sub>2</sub>') + '</span>'],
+    inp: ['Inputs ' + M('û'), 'orange', '', 'What pushes it from outside.', nb('<i>û<sub>t</sub></i> = <i>W</i> [<i>h<sub>t</sub></i> − <i>h</i><sub><i>t</i>−1</sub>, <i>y<sub>t</sub></i> − ' + hat('<i>λ</i>') + '<sub><i>t</i></sub>]')],
+    plus: ['Rollout', 'green', '+', '', nb('<i>z</i><sub><i>t</i>+1</sub> = <i>G</i>(<i>z<sub>t</sub></i>) + <i>B</i><sub>head</sub><i>û<sub>t</sub></i>')],
+    lik: ['Poisson likelihood', 'green']
   };
-  const IDS = Object.keys(PART);
+  const IDS = Object.keys(PART), BIG = ['bb', 'ro', 'gh'];
   /* sizes at scale 1 */
-  const SZ = { y: [250, 330], pi: [250, 220], enc: [250, 220], z: [260, 250], lam: [240, 290], mem: [210, 200], lib: [240, 150], fus: [20, 316], out: [240, 290], G: [290, 290], inp: [290, 120], lik: [250, 300] };
+  const SIZES = { wide: { y: [250, 330], pi: [250, 220], enc: [250, 220], z: [260, 250], lib: [190, 200], mem: [204, 200], out: [240, 200], hid: [240, 66], G: [290, 290], inp: [290, 116], lik: [250, 300] } };
+  SIZES.slim = { ...SIZES.wide, y: [200, 250], lib: [260, 200], mem: [230, 200], out: [260, 200], hid: [260, 66], lik: [300, 200] };
+  let SZ = SIZES.wide;
   const GAP = 6;                                                            // between held-in and held-out rows
-  let RR = 17;                                                              // radius of a ring; smaller on narrow screens
+  let RR = 17;                                                              // radius of a sign
 
   /* ================================================================ views: positions in css px, for a box of W by H.
-     m: part -> [x, y, scale, 0 ring to 1 picture, shown]; r: bundle -> its numbers; l: part -> [side of the label, formula, dx, dy, name]; h: region -> [x, y] */
-  const HOME = { y: 0, pi: 0, enc: 0, prod: 0, z: 0, dec: 1, lam: 1, mem: 1, lib: 1, fus: 1, out: 1, sg: 2, G: 2, inp: 2, plus: 2, dec2: 2, lik: 2 };   // backbone, readout, head
-  const w0 = (id, s) => SZ[id][0] * s, h0 = (id, s) => SZ[id][1] * s;
-  /* the whole model. c: columns (spikes, two readers, product, state, decoder, memory, fusion, dynamics) and the room beside the sum; big: with names */
-  function whole(W, H, c, s, o) {
-    const m = {}, yT = H * o.mid, g = o.g, yP = o.top + h0('out', s.out) / 2, yU = H - RR - o.foot, yG = Math.min(yU - RR - o.gap - h0('G', s.G) / 2, H - o.foot - h0('lik', s.lik) / 2), l1 = W - w0('lik', s.lik), xP = l1 - RR - c[8];
-    m.y = [c[0] + w0('y', s.y) / 2, yT, s.y, 1, 1]; m.pi = [c[1], yT - g, 0.3, 0, 1]; m.enc = [c[1], yT + g, 0.3, 0, 1]; m.prod = [c[2], yT, 1, 0, 1]; m.z = [c[3], yT, s.z, 1, 1];
-    m.dec = [c[4], yP, 1, 0, 1]; m.lam = [c[4], yP, 0.1, 0, 0]; m.mem = [c[5], yP, 0.3, 0, 1]; m.lib = [c[6], yP - 60, 0.3, 0, 0]; m.fus = [c[6], yP, 0.3, 0, 1]; m.out = [W - w0('out', s.out) / 2, yP, s.out, 1, 1];
-    m.G = [c[7] + w0('G', s.G) / 2, yG, s.G, 1, 1]; m.inp = [m.G[0], yU, 0.3, 0, 1]; m.plus = [xP, yG, 1, 0, 1]; m.lik = [l1 + w0('lik', s.lik) / 2, yG, s.lik, 1, 1]; m.dec2 = [l1 - 3, yG, 1, 0, 0];
-    m.sg = [c[7] - o.wall, (yG + yU) / 2, yU - yG + 2 * o.over, 1, 1];
-    const t = { w: o.w, r: o.r, thin: o.big ? 0 : -1 }, u = { w: o.u, r: o.r };
-    return {
-      m, two: o.big,
-      r: { yp: t, yh: t, pp: t, hp: t, pz: t, zd: { ...t, pos: 0.3 }, up: t, zg: { ...u, pos: 0.3 }, hu: { ...u, thin: t.thin, pos: 0 }, gp: u, ip: u, pd: u },
-      l: o.big ? { y: ['T'], pi: ['A'], enc: ['U'], z: ['T'], dec: ['U'], mem: o.low ? ['U', 0, 0, 0, 'Memory'] : ['U'], fus: o.low ? ['U', 0, 0, 0, 'Fusion'] : ['U'], out: [w0('out', s.out) < 134 ? 'Q' : 'T'], sg: ['W'], G: ['T'], inp: ['U'], plus: ['A'], lik: [w0('lik', s.lik) < 134 ? 'Q' : 'T'] } : o.l || { sg: ['W'] },
-      h: [[c[0], yT - h0('y', s.y) / 2 - o.t0], [c[7], yP - o.t1], [c[7], yG - h0('G', s.G) / 2 - o.t2]]
-    };
-  }
-  /* parts that a view does not show wait on the side to which they belong */
-  function wings(V, far) {
-    V.forEach((v, i) => {
-      for (const id of IDS) if (!v.m[id]) {
-        const q = V[i === 4 ? 4 : 0].m[id], home = HOME[id];
-        v.m[id] = [q[0] + (home === 0 ? (id === 'z' ? -0.4 : -0.73) * far : i === 1 ? 1.26 * far : 0), q[1] + (home === 0 || i === 1 ? 0 : home === 1 ? -far : far), q[2], q[3], 0];
-      }
-    });
+     m: part -> [x, y, scale, 0 closed to 1 picture, shown]; r: bundle -> its numbers; t: part -> its words (kind, place, alignment, texts) */
+  const HOME = { y: 0, bb: 0, pi: 0, enc: 0, prod: 0, z: 0, ro: 1, dec: 1, lib: 1, mem: 1, out: 1, hid: 1, sg: 2, gh: 2, G: 2, inp: 2, plus: 2, lik: 2 };   // backbone, readout, head
+  /* parts that a view does not show wait where they belong: inside the word that contains them, or beyond the edge */
+  function wings(V, rest) {
+    V.forEach((v, i) => { for (const id of IDS) if (!v.m[id]) { const [x, y] = rest(i, HOME[id], id); v.m[id] = [x, y, 0.3, 0, 0]; } });
     return V;
   }
-  function desk(W, H) {
-    RR = 17;
-    const x = v => v * W / 1184, low = H < 470, k = clamp(H / 640, 0.6, 1.04) * clamp(W / 1184, 0.8, 1), V = [], w = w0, h = h0, kk = k * 0.64;
-    V.push(whole(W, H, [0, 278, 384, 542, 773, 868, 963, 756, 33].map(x), { y: 0.64 * k, z: 0.78 * k, out: (low ? 0.6 : 0.66) * k, G: 0.6 * k, lik: 0.6 * k }, { big: true, low, mid: 0.5, g: Math.max(46, 74 * k), top: low ? 26 : 34, foot: low ? 29 : 32, gap: low ? 9 : 18, wall: 22, over: 31, w: low ? 24 : 31, u: low ? 16 : 20, r: low ? 30 : 44, t0: low ? (W < 1100 ? 90 : 79) : 92, t1: low ? 61 : 90, t2: low ? 68 : 92 }));
-    /* the backbone */
-    {
-      const C = H * 0.5 + 10, g = (H - 20) / 4 + 6, se = Math.min(1.02 * k, (H / 2 - 74) / SZ.pi[1]), sy = 0.88 * k, sz = 1.12 * Math.min(k, 1), m = {};
-      m.y = [w('y', sy) / 2, C + 8 / 65 * h('y', sy), sy, 1, 1]; m.pi = [x(556), C - g, se, 1, 1]; m.enc = [x(556), C + g, se, 1, 1]; m.prod = [x(806), C, 1, 0, 1]; m.z = [W - w('z', sz) / 2, C, sz, 1, 1];
-      const hy = h('y', sy), a = { r: 44, w0: 49 / 65 * hy, c0: -8 / 65 * hy, pos: 1, f0: 104 }, b = { r: 44, pos: 0.4 };
-      V.push({ m, r: { yp: a, yh: a, pp: b, hp: b, pz: {} }, l: { y: ['T'], pi: ['T', 1], enc: ['T', 1], prod: ['U', 0, 38, 0, 'Product<br>of experts'], z: ['T'] }, h: [] });
-    }
-    /* the retrieval readout */
-    {
-      const C = H * 0.5, sl = 0.84 * k, sm = 0.74 * k, sb = 0.86 * k, sz = 0.62 * k, m = {}, hl = h('lam', sl), pc = (hl - GAP * sl) / 65, hiC = -hl / 2 + 49 * pc / 2, hiW = 48 * pc, loC = hl / 2 - 8 * pc, loW = 15 * pc;
-      m.z = [w('z', sz) / 2, C, sz, 1, 1]; m.dec = [x(238), C, 1, 0, 1]; m.lam = [x(436), C, sl, 1, 1]; m.mem = [x(706), H - h('mem', sm) / 2 - 4, sm, 1, 1]; m.lib = [x(926), h('lib', sb) / 2 + 4, sb, 1, 1]; m.fus = [x(926), C, sl, 1, 1]; m.out = [W - w('out', sl) / 2, C, sl, 1, 1];
-      const go = { w: loW, thin: 1, r: 44 };
-      V.push({
-        m,
-        r: { zd: { w1: 26, f1: 40 }, dl: { w: hl * 0.96, w0: 24, w1: hl * 0.96, f0: 400, f1: 0, e0: 22, thin: 1 }, up: { w: hiW, w0: hiW, w1: hiW, c0: hiC, c1: hiC, thin: 1 }, lm: { ...go, c0: loC, pos: 0.4 }, mo: { ...go, c1: loC, e1: (W - w('out', sl) - 3) - (x(926) - 12), pos: 0 }, lb: { w: 74, w1: 13, f1: 400, thin: 1 } },
-        l: { z: ['T'], dec: ['U', 0, -12], lam: ['T', 1], mem: ['L', 0, 0, h('mem', sm) / 2 - 14], lib: ['L'], fus: ['U', 1], out: [w('out', sl) < 134 ? 'Q' : 'T'] }, h: []
-      });
-    }
-    /* the generative head */
-    {
-      const sG = Math.min(0.92 * k, (H - 220) / (SZ.G[1] + SZ.inp[1])), sz = 0.74 * k, se = 0.5 * k, sL = 0.88 * k, up = 26, m = {}, yU = H - h('inp', sG) / 2 - 4, C = 50 + up + 16 + h('G', sG) / 2;
-      m.z = [w('z', sz) / 2, C, sz, 1, 1]; m.enc = [w('enc', se) / 2, yU, se, 1, 1]; m.sg = [x(268), (C - 60 + H - 12) / 2, H - 12 - C + 60, 1, 1];
-      m.G = [x(570), C, sG, 1, 1]; m.inp = [x(570), yU, sG, 1, 1]; m.plus = [x(806), C, 1, 0, 1]; m.dec2 = [x(886), C, 1, 0, 1]; m.lik = [W - w('lik', sL) / 2, C, sL, 1, 1];
-      const t = { w: 28, thin: 1, r: 40 }, hL = h('lik', sL), dx = Math.min(0, x(806) - 318 - x(570) + w('G', sG) / 2);
-      V.push({
-        m,
-        r: { zg: t, hu: { ...t, w: 52 }, gp: t, ip: { ...t, r: 44 }, lo: { ...t, r: 30, up: 50 + 16, left: Math.max(46, 24 - dx) }, pd: t, dk: { w: hL * 0.9, w0: 22, w1: hL * 0.9, f0: 400, f1: 0, e0: 22, thin: 1 } },
-        l: { z: ['T'], enc: ['T', 0, 0, 0, 'Features ' + M('h')], sg: ['W'], G: ['T', 1, dx], inp: ['T', 1], plus: ['A', 0, 46], dec2: ['U', 0, -4], lik: [w('lik', sL) < 134 ? 'Q' : 'T'] }, h: []
-      });
-    }
-    V.push(whole(W, H, [418, 580, 648, 762, 910, 962, 1014, 893, 19].map(x), { y: 0.64 * kk, z: 0.78 * kk, out: 0.66 * kk, G: 0.6 * kk, lik: 0.6 * kk }, { big: false, mid: 0.5, g: 60 * k, top: 34, foot: 4, gap: 18, wall: 15, over: 20, w: 18, u: 14, r: 24, t0: 60, t1: 80, t2: 60 }));
-    return { W, H, wide: true, low, m: 0, V: wings(V, 300), k, sd: {} };
-  }
-  /* narrow screens: the same views, closer together. The memory hangs below the cloth */
-  function slim(W, H, flat) {
-    const x = v => v * W / 350, f = clamp(Math.min(W / 350, H / 350), 0.78, 1.9), V = [], w = w0, h = h0;
-    RR = 11 * clamp(flat ? Math.min(f, 0.6 * W / 350) : f, flat ? 0.9 : 1, 1.5);
-    const STOP = 'Stop-<br>gradient', LZ = 'Latent ' + M('z');
-    const map = (o, X0 = 0) => {
-      const u = (W - X0) / 350, g = clamp(Math.min(u, H / 350), 0.7, 1.9), q = 31 * g + RR - 33 * g;
-      return whole(W, H, [0, 76, 107, 156, 219, 247, 275, 208].map(v => X0 + v * u).concat(4 * u), { y: 0.2 * g, z: 0.225 * g, out: 0.235 * g, G: 0.23 * g, lik: 0.185 * g }, { big: false, mid: 0.5, g: 31 * g, foot: 4, gap: 9 * g, wall: 9, over: 14, w: 13, u: 11, r: 15 * g, top: o.top, l: o.l, t0: q + o.t0, t1: 34 * g + o.t1, t2: o.t2 });
+  /* T: where the text of each view ends; F: type sizes; s: scale of the type */
+  function desk(W, H, T, F, s) {
+    RR = 19 * s; SZ = SIZES.wide;
+    const x = v => v * W / 1184, V = [], w = (id, k) => SZ[id][0] * k, h = (id, k) => SZ[id][1] * k, capH = 10 + F.cap * 1.3, title = { k: 'big', x: 0, y: F.top + F.big * 0.55, one: true }, b = 24 * s, o = b / 2 + 4, r = 42 * s, a = { w: b, r };
+    /* the space that a word needs under its threads: lines of text, lines of formula */
+    const under = (d, f) => F.word * 0.56 + 5 + d * F.d * 1.38 + f * F.f * 1.34 + (f ? F.f * 0.34 : 0);
+    /* a trunk and two branches. c: the word, the state, the gate, the words of the branches; scales of the first two pictures */
+    const fork = (t0, c, last) => {
+      const hp = Math.min(232 * s, (H - 44) / 2 - capH), free = H - 2 * (hp + capH), R1 = free * 0.24 + hp / 2, R2 = R1 + hp + capH + free * 0.44, sy = c[4] * s, sz = c[5] * s, C = Math.max((R1 + R2) / 2, t0 + 24 + h('y', sy) / 2), m = {}, t = {};
+      const kO = hp / 272, kG = hp / SZ.G[1], xo = W - w('out', kO) / 2, bw = x(c[0]) + 60 * s;
+      m.y = [w('y', sy) / 2, C, sy, 1, 1]; m.bb = [x(c[0]), C, 1, 0, 1]; m.pi = [bw, C - o, 0.3, 0, 0]; m.enc = [bw, C + o, 0.3, 0, 0]; m.prod = [bw, C, 0.3, 0, 0]; m.z = [x(c[1]), C, sz, 1, 1];
+      m.ro = [x(c[3]), R1, 1, 0, 1]; m.gh = [x(c[3]), R2, 1, 0, 1]; m.sg = [x(c[2]), R2, b + 1.8 * F.big, 1, 1];
+      for (const id of ['dec', 'lib', 'mem']) m[id] = [x(c[3]) + 60 * s, R1, 0.3, 0, 0];
+      for (const id of ['inp', 'plus', 'lik']) m[id] = [x(c[3]) + 60 * s, R2, 0.3, 0, 0];
+      const on = last ? 0 : 1;
+      m.out = [xo, R1 - hp / 2 + h('out', kO) / 2, kO, on, on]; m.hid = [xo, R1 + hp / 2 - h('hid', kO) / 2, kO, on, on]; m.G = [W - w('G', kG) / 2, R2, kG, on, on];
+      const cy = C + Math.max(h('y', sy), h('z', sz)) / 2 + 10;
+      t.y = { k: 'cap', x: m.y[0], y: cy, a: 'c' }; t.z = { k: 'cap', x: m.z[0], y: cy, a: 'c' };
+      t.bb = { k: 'big', x: m.bb[0], y: C, d: 0 }; t.ro = { k: 'big', x: m.ro[0], y: R1, d: 1 }; t.gh = { k: 'big', x: m.gh[0], y: R2, d: 2 };
+      if (!last) { t.out = { k: 'cap', x: xo, y: R1 + hp / 2 + 10, a: 'c' }; t.G = { k: 'cap', x: m.G[0], y: R2 + hp / 2 + 10, a: 'c' }; t.sg = { k: 'wall', x: m.sg[0] - 14, y: R2 + m.sg[2] / 2 - F.wall * 0.6, a: 'r' }; }
+      return { m, t, R1, R2, C, hp, r: { yp: { ...a, c0: -o }, yh: { ...a, c0: o }, pz: { w: 2 * b + 8, thin: 1 }, zd: { ...a, c0: -o, pos: 9 * s }, zg: { ...a, c0: o, pos: 9 * s }, up: { w: b, c1: R1 - m.out[1] } } };
     };
-    const t = { w: 13, thin: -1, r: 15 * f };
-    V.push(map({ top: 26, t0: 27, t1: 26, t2: 25, l: { y: ['U', 0, 0, -3], z: ['U', 0, 0, -3, LZ], sg: ['W', 0, 0, 0, STOP] } }));
+    /* two lanes, each a word with its picture; txt: what the words need below. Gives the lanes and the height of the pictures */
+    const lanes = (t0, txt, max, apart, lead = 0) => {
+      for (let hp = max * s; ; hp -= 3) {
+        const p = Math.max(t0 + 14 + F.word * 0.6, hp / 2 + lead + 12), q = H - Math.max(hp / 2, txt) - 12;
+        if (q - p >= hp + 22 || hp < 90) { const g = Math.min(q - p, hp + apart * s), c = (p + q) / 2; return [c - g / 2, c + g / 2, hp]; }
+      }
+    };
+    V.push(fork(T[0], [192, 488, 691, 719, 0.61, 0.67]));
+    /* the backbone: the spikes are read twice, and the two readings are multiplied */
     {
-      const C = H * 0.5 + 8, g = (H - 16) / 4 + 9, se = Math.min(0.48 * f, (H / 2 - 40) / SZ.pi[1]), sy = 0.265 * f, sz = 0.255 * f, lx = Math.min(0, w('enc', se) - 105);
-      V.push({
-        m: { y: [w('y', sy) / 2, C + 8 / 65 * h('y', sy), sy, 1, 1], pi: [x(164), C - g, se, 1, 1], enc: [x(164), C + g, se, 1, 1], prod: [x(262), C, 1, 0, 1], z: [W - w('z', sz) / 2, C, sz, 1, 1] },
-        r: { yp: { ...t, c0: -8 / 65 * h('y', sy), pos: 0.5 }, yh: { ...t, c0: -8 / 65 * h('y', sy), pos: 0.5 }, pp: t, hp: t, pz: t }, l: { y: ['T'], pi: ['T', 0, lx], enc: ['T', 0, lx], z: ['Q'] }, h: []
-      });
+      const [R1, R2, hp] = lanes(T[1], under(2, 1), 218, 104), C = (R1 + R2) / 2, k = hp / 220, sy = Math.min(0.72 * s, (C - T[1] - 18) * 2 / 330), sz = 0.86 * s, m = {}, xt = x(299), xp = x(836) - w('pi', k) / 2, wt = xp - w('pi', k) / 2 - 24 - xt;
+      m.bb = [0, title.y, 1, 0, 1];
+      m.y = [w('y', sy) / 2, C, sy, 1, 1]; m.pi = [xp, R1, k, 1, 1]; m.enc = [xp, R2, k, 1, 1]; m.prod = [x(906), C, 1, 0, 1]; m.z = [W - w('z', sz) / 2, C, sz, 1, 1];
+      V.push({ m, r: { yp: { ...a, c0: -o, pos: 10 * s }, yh: { ...a, c0: o, pos: 10 * s }, pp: { ...a, thin: 0 }, hp: a, pz: { w: b, thin: 0 } },
+        t: { bb: title, y: { k: 'cap', x: m.y[0], y: C + h('y', sy) / 2 + 10, a: 'c' }, pi: { k: 'word', x: xt, y: R1, w: wt }, enc: { k: 'word', x: xt, y: R2, w: wt }, z: { k: 'cap', x: m.z[0], y: C + h('z', sz) / 2 + 10, a: 'c' } } });
     }
+    /* the readout: neurons that the model reads take the upper lane, neurons that it never reads the lower one */
     {
-      const C = H * 0.5, sl = Math.min(0.35 * f, (H * 0.36) / 290), sb = 0.35 * f, sm = 0.36 * f, hl = h('lam', sl), pc = (hl - GAP * sl) / 65, hi = { w: 48 * pc, c0: -hl / 2 + 49 * pc / 2, c1: -hl / 2 + 49 * pc / 2, thin: 1 };
-      V.push({
-        m: { z: [w('z', 0.18 * f) / 2, C, 0.18 * f, 1, 1], dec: [x(69), C, 1, 0, 1], lam: [x(136), C, sl, 1, 1], mem: [x(222), H - h('mem', sm) / 2 - 2, sm, 1, 1], lib: [x(246), h('lib', sb) / 2 + 2, sb, 1, 1], fus: [x(246), C, sl, 1, 1], out: [W - w('out', sl) / 2, C, sl, 1, 1] },
-        r: { zd: t, dl: { w: hl * 0.96, w0: 12, w1: hl * 0.96, f0: 400, f1: 0, thin: 0.35 }, up: { ...hi, thin: 0.3 }, lm: { w: 19, thin: 0, r: 18 * f }, mo: { w: 19, thin: 0, r: 18 * f }, lb: { w: 40, w1: 6, f1: 400, thin: 0 } },
-        l: { lam: ['T'], mem: ['L', 0, 0, h('mem', sm) / 2 - 10], lib: ['L'], out: ['Q', 0, 0, 0, 'Output ' + til(M('λ'))] }, h: []
-      });
+      const [R1, R2, hp] = lanes(T[2], under(3, 1) + 12 * s, 204, 100), C = (R1 + R2) / 2, k = hp / 200, kO = k * 1.0, sz = 0.58 * s, m = {}, xt = x(420), xo = W - w('out', kO) / 2, xp = x(892) - w('lib', k) / 2, wt = xp - w('lib', k) / 2 - 18 - xt;
+      m.ro = [0, title.y, 1, 0, 1];
+      m.z = [w('z', sz) / 2, C, sz, 1, 1]; m.dec = [x(188) + 4.2 * F.word, C, 0.3, 0, 1]; m.lib = [xp, R1, k, 1, 1]; m.mem = [xp, R2, k * 0.96, 1, 1]; m.out = [xo, R1, kO, 1, 1]; m.hid = [xo, R2, kO, 1, 1];
+      const u = 48 / 49 * h('out', kO), v = 15 / 16 * h('hid', kO);
+      V.push({ m, r: { zd: { w: 2 * b + 8, thin: 1 }, dl: { ...a, c0: -o, pos: 17 * s }, lm: { ...a, c0: o, pos: 17 * s }, up: { w: u, thin: 1 }, mo: { w: v, thin: 1 } },
+        t: { ro: title, z: { k: 'cap', x: m.z[0], y: C + h('z', sz) / 2 + 10, a: 'c' }, dec: { k: 'word', x: x(188), y: C, w: 190 * s, band: 2 * b + 8 }, lib: { k: 'word', x: xt, y: R1, w: wt }, mem: { k: 'word', x: xt, y: R2, w: wt, wf: W - xt, fy: hp * 0.48 + 8 }, out: { k: 'cap', x: xo, y: R1 + hp / 2 + 10, a: 'c', n: '49 held-in neurons' }, hid: { k: 'cap', x: xo, y: R2 + h('hid', kO) / 2 + 10, a: 'c', n: '16 held-out neurons' } } });
     }
+    /* the head: where the state goes by itself, and what pushes it */
     {
-      const sG = Math.min(0.45 * f, (H - 118) / (SZ.G[1] + SZ.inp[1])), sz = 0.235 * f, se = 0.24 * f, sL = 0.29 * f, C = 46 + h('G', sG) / 2, yU = H - h('inp', sG) / 2 - 4, l1 = W - w('lik', sL), ys = (C - 34 * f + H - 6) / 2;
-      V.push({
-        m: { z: [w('z', sz) / 2, C, sz, 1, 1], enc: [w('enc', se) / 2, yU, se, 1, 1], sg: [x(79), ys, H - 6 - C + 34 * f, 1, 1], G: [x(170), C, sG, 1, 1], inp: [x(170), yU, sG, 1, 1], plus: [(x(170) + w('G', sG) / 2 + l1) / 2, C, 1, 0, 1], dec2: [l1 - 3, C, 1, 0, 0], lik: [W - w('lik', sL) / 2, C, sL, 1, 1] },
-        r: { zg: { w: 14, r: 15 * f }, hu: { w: 22, thin: 0, r: 15 * f }, gp: { w: 14 }, ip: { w: 14, r: 18 * f }, lo: { w: 14, r: 15 * f, up: 34, left: 14 * f }, pd: { w: 14 } },
-        l: { z: ['T', 0, 0, 0, LZ], enc: ['T', 0, 0, 0, 'Features'], sg: ['X', 0, 0, Math.max(0, C + h('G', sG) / 2 + 45 - ys)], G: ['T'], inp: ['T'], lik: ['Q', 0, 0, 0, 'Likelihood'] }, h: []
-      });
+      const up = Math.max(60 * s, F.word * 0.56 + 7 + F.f * 1.68), k0 = 0.94 * s, tx = under(2, 1), i0 = h('inp', k0), room = H - 24, need = kk => h('G', kk) + up + F.word * 0.6 + 44 * s + Math.max(h('inp', kk) / 2, 0) + Math.max(h('inp', kk) / 2, tx);
+      let k = k0; while (need(k) > room && k > 0.4) k -= 0.01;
+      const extra = Math.max(0, room - need(k)), hG = h('G', k), R1 = 12 + extra * 0.42 + F.word * 0.6 + up + hG / 2, R2 = R1 + hG / 2 + 44 * s + h('inp', k) / 2 + extra * 0.16, m = {}, xt = x(226), xp = x(806) - w('G', k) / 2, wt = xp - w('G', k) / 2 - 20 - xt, xw = x(184), kL = Math.min(0.94 * s, hG / 300 + 0.02), xl = W - w('lik', kL) / 2;
+      m.gh = [0, title.y, 1, 0, 1];
+      m.z = [0, R1, 0.3, 0, 1]; m.enc = [0, R2, 0.3, 0, 1]; m.sg = [xw, (R1 + R2) / 2, R2 - R1 + 2 * (o + 24 * s), 1, 1]; m.G = [xp, R1, k, 1, 1]; m.inp = [xp, R2, k, 1, 1]; m.plus = [x(882), R1, 1, 0, 1]; m.lik = [xl, R1, kL, 1, 1];
+      V.push({ m, res: [xt, R1 + under(1, 2) + 8 * s], r: { zg: a, hu: a, gp: a, ip: { ...a, r: 44 * s }, lo: { ...a, up, left: 30 * s }, pd: a },
+        t: { gh: title, z: { k: 'src', x: 0, y: R1, n: 'States ' + M('z') }, enc: { k: 'src', x: 0, y: R2, n: 'Features ' + M('h') }, sg: { k: 'wall', x: xw - 14, y: (R1 + R2) / 2, a: 'r' }, G: { k: 'word', x: xt, y: R1, w: wt }, inp: { k: 'word', x: xt, y: R2, w: wt }, plus: { k: 'word', x: xp - w('G', k) / 2 + 24 * s, y: R1 - hG / 2 - up, w: w('G', k) }, lik: { k: 'cap', x: xl, y: R1 + h('lik', kL) / 2 + 10, a: 'c' } } });
     }
-    V.push(map({ top: 48, t0: 44, t1: 44, t2: 42, l: { sg: ['W', 0, 0, 0, STOP] } }, flat ? W * 0.4 : 0));
-    return { W, H, wide: false, m: 0, V: wings(V, 150 * f), k: f, sd: { lm: 'BL', mo: 'RB' } };
+    V.push(fork(T[4], [156, 444, 628, 655, 0.49, 0.56], true));
+    /* the evidence of the last view */
+    const e = V[4], cw = Math.min(292 * s, W - x(660) - 218 * s), he = Math.min(e.hp, 200 * s), E = { co: [W - cw, e.R1 - he / 2, cw, he], mo: [W - cw, e.R2 - he / 2, cw, he], sw: [e.m.sg[0] - 14, e.R2 + e.m.sg[2] / 2 - F.wall * 0.6] };
+    V[4].r.up = { w: b, c1: 0 }; V[4].m.out[0] = V[4].m.G[0] = W - cw - 16; V[4].m.out[1] = e.R1;
+    const words = [0, title.y];
+    return { W, H, wide: true, m: 0, F, E, V: wings(V, (i, home) => (home === 0 ? [i === 3 ? -120 : -160, H * 0.5] : home === 1 ? (i === 1 ? [W + 160, H * 0.3] : [W * 0.72, -160]) : i === 1 ? [W + 160, H * 0.7] : [W * 0.72, H + 160]).concat(words)) };
   }
-
+  /* narrow screens: the sentence wraps. The first line reads the spikes into the latent path, and the two branches hang below it */
+  function slim(W, H, F, s) {
+    RR = 14 * s; SZ = { ...SIZES.slim };
+    const V = [], w = (id, k) => SZ[id][0] * k, h = (id, k) => SZ[id][1] * k, capH = 6 + F.cap * 1.3, cL = W * 0.25 - 3, cR = W * 0.75 + 3, col = W / 2 - 14 * s, b = 17 * s, o = b / 2 + 2.5 * s, a = { w: b, r: 22 * s }, E = {};
+    const cap = (x, y, n) => ({ k: 'cap', x, y: y + 5, a: 'c', n }), word = (x, y, q) => ({ k: 'word', x, y, a: 'c', d: '', f: '', ...q }), src = (x, y, n) => ({ k: 'src', x, y, a: 'c', n }), yS = F.src * 0.62 + 3, ww = F.word * 0.62;
+    const fork = last => {
+      const m = {}, t = {}, two = F.big * 2.24, line = F.d * 1.34, room = 40 * s + F.wall * 1.35, bare = H - 2 * capH - room - two - 21 * s - 6, lines = bare - 5 - 2 * line > 172 * s ? 2 : 0, txt = lines ? 5 + lines * line : 0, rest = bare - txt;
+      const h2 = Math.min(rest * 0.56, col), h1 = Math.min(rest - h2, 0.31 * W), free = rest - h1 - h2, gap = room + free * 0.45, g2 = 14 * s + free * 0.25, y0 = 3 + free * 0.1;
+      const C = y0 + h1 / 2, ky = h1 / SZ.y[1], kz = h1 / SZ.z[1], xz = Math.min(W - Math.max(w('z', kz) / 2, 3.4 * F.cap), Math.max(cR, w('y', ky) + 5.9 * F.big + 56 * s + w('z', kz) / 2)), xw = (w('y', ky) + xz - w('z', kz) / 2) / 2, yb = y0 + h1 + capH, yw = yb + gap + two / 2, top = yb + gap + two + txt + 7 * s + g2, kO = Math.min(h2 / 272, col / SZ.out[0]), hO = 272 * kO, yp = top + h2 / 2, yg = yb + gap - 16 * s;
+      m.y = [w('y', ky) / 2, C, ky, 1, 1]; m.bb = [xw, C, 1, 0, 1]; m.pi = [xw, C - o, 0.3, 0, 0]; m.enc = [xw, C + o, 0.3, 0, 0]; m.prod = [xw, C, 0.3, 0, 0]; m.z = [xz, C, kz, 1, 1];
+      m.ro = [cL, yw, 1, 0, 1]; m.gh = [cR, yw, 1, 0, 1]; m.sg = [cR, yg, b + 1.7 * F.big, 1, 1];
+      for (const id of ['dec', 'lib', 'mem']) m[id] = [cL, yw, 0.3, 0, 0];
+      for (const id of ['inp', 'plus', 'lik']) m[id] = [cR, yw, 0.3, 0, 0];
+      const on = last ? 0 : 1;
+      m.out = [cL, on ? yp - hO / 2 + h('out', kO) / 2 : top - 2, kO, on, on]; m.hid = [cL, on ? yp + hO / 2 - h('hid', kO) / 2 : top - 2, kO, on, on]; m.G = [cR, on ? yp : top - 2, h2 / SZ.G[1], on, on];
+      t.y = cap(m.y[0], y0 + h1); t.z = cap(xz, y0 + h1);
+      const at = (x, y, i, wd) => ({ k: 'big', x, y, a: 'c', d: i && !lines ? undefined : i, w: wd });
+      t.bb = at(xw, C, 0, 5.4 * F.big); t.ro = at(cL, yw, 1, col); t.gh = at(cR, yw, 2, col);
+      if (last) { E.co = [cL - col / 2, top, col, h2]; E.mo = [cR - col / 2, top, col, h2]; E.sw = [cR, yg, m.sg[2] / 2 + 9 * s]; }
+      else { t.out = cap(cL, yp + hO / 2); t.G = cap(cR, yp + h2 / 2); t.sg = { k: 'wall', x: cR - m.sg[2] / 2 - 9 * s, y: yg, a: 'r' }; }
+      return { m, t, r: { yp: { ...a, c0: -o }, yh: { ...a, c0: o }, pz: { w: 2 * b + 5 * s, thin: 1 }, zd: { ...a, c0: -o, pos: 3 * s, s0: capH }, zg: { ...a, c0: o, pos: 3 * s, s0: capH }, up: a }, way: { zd: 'BT', zg: 'BT', up: 'BT' } };
+    };
+    V.push(fork());
+    /* the backbone: the word of the spikes above, two readings side by side, and their product below */
+    {
+      const rest = H - (2 * yS + 44 * s + 2 * ww + 12 * s + 32 * s + 2 * RR + 14 * s + capH + 4), hp = Math.min(rest * 0.55, col * 0.88), hz = Math.min(rest - hp, 0.36 * W), free = rest - hp - hz, m = {}, k = hp / 220, kz = hz / SZ.z[1];
+      const yW = 2 * yS + 44 * s + free * 0.35 + ww, top = yW + ww + 12 * s + free * 0.1, R = top + hp / 2, yX = top + hp + 32 * s + free * 0.2 + RR, yZ = yX + RR + 14 * s + free * 0.15 + hz / 2, x = W / 2;
+      m.y = [x, yS, 0.3, 0, 1]; m.pi = [cL, R, k, 1, 1]; m.enc = [cR, R, k, 1, 1]; m.prod = [x, yX, 1, 0, 1]; m.z = [x, yZ, kz, 1, 1];
+      V.push({ m, r: { yp: { ...a, c0: -o }, yh: { ...a, c0: o }, pp: a, hp: a, pz: a }, way: { yp: 'BT', yh: 'BT', pp: 'BL', hp: 'BR', pz: 'BT' }, t: { y: src(x, yS, 'Spikes ' + M('y')), pi: word(cL, yW), enc: word(cR, yW), z: cap(x, yZ + hz / 2) } });
+    }
+    /* the readout: neurons that the model reads on the left, neurons that it never reads on the right */
+    {
+      const rest = H - (2 * yS + 16 * s + 2 * ww + 44 * s + 2 * ww + 12 * s + 18 * s + capH + 4), k = Math.min(rest / 400, col / 260), hp = 200 * k, free = rest - 2 * hp, m = {}, x = W / 2;
+      const yD = 2 * yS + 16 * s + free * 0.1 + ww, yW = yD + 2 * ww + 44 * s + free * 0.4, top = yW + ww + 12 * s + free * 0.15, t2 = top + hp + 18 * s + free * 0.2;
+      m.z = [x, yS, 0.3, 0, 1]; m.dec = [x, yD, 0.3, 0, 1]; m.lib = [cL, top + hp / 2, k, 1, 1]; m.mem = [cR, top + hp / 2, k, 1, 1]; m.out = [cL, t2 + hp / 2, k, 1, 1]; m.hid = [cR, t2 + h('hid', k) / 2, k, 1, 1];
+      V.push({ m, r: { zd: { w: 2 * b + 5 * s, thin: 1 }, dl: { ...a, c0: -o }, lm: { ...a, c0: o }, up: a, mo: a }, way: { zd: 'BT', dl: 'BT', lm: 'BT', up: 'BT', mo: 'BT' }, t: { z: src(x, yS, PART.z[0]), dec: word(x, yD), lib: word(cL, yW), mem: word(cR, yW), out: cap(cL, t2 + hp, '49 held-in neurons'), hid: cap(cR, t2 + h('hid', k), '16 held-out neurons') } });
+    }
+    /* the head: states and features pass the gate; flow and input meet, and the rollout goes back below the flow */
+    {
+      const yG = 2 * yS + 17 * s, yW = yG + 20 * s + ww, top = yW + ww + 11 * s, down = 28 * s, rest = H - top - down - F.word * 0.56 - 7 - capH - 4, wI = W * 0.44, hG = Math.min(rest * 0.63, W * 0.5), hL = Math.min(rest - hG, wI * 0.72), free = Math.max(0, rest - hG - hL), m = {};
+      const ki = wI / 290, hi = 116 * ki, y1 = top + free * 0.15, R = y1 + hG / 2, yP = Math.max(R, y1 + hi + 14 * s + RR), yL = R + hG / 2 + down + free * 0.2, cG = Math.max(hG / 2, W * 0.24), cI = W - wI / 2;
+      const yT = yL + F.word * 0.56 + 7 + free * 0.1, hl = Math.min(wI * 0.8, H - capH - 3 - yT), kl = wI / 300, own = H - yL > 88;
+      SZ.lik = [300, hl / kl];
+      m.z = [cG, yS, 0.3, 0, 1]; m.enc = [cI, yS, 0.3, 0, 1]; m.sg = [W / 2, yG, W - 4, 1, 1]; m.G = [cG, R, hG / SZ.G[1], 1, 1]; m.inp = [cI, y1 + hi / 2, ki, 1, 1]; m.plus = [cI, yP, 1, 0, 1]; m.lik = [cI, yT + hl / 2, kl, 1, 1];
+      V.push({ m, res: [cG, yL + (own ? F.word * 0.56 + F.f * 1.7 + 20 : 26 * s)], r: { zg: a, hu: a, gp: a, ip: a, lo: { ...a, c0: -o, c1: 0, up: yL - R - hG / 2 }, pd: { ...a, c0: o, c1: o } }, way: { zg: 'BT', hu: 'BT', ip: 'BT', lo: 'BB', pd: 'BT' },
+        t: { z: src(cG, yS, 'States ' + M('z')), enc: src(cI, yS, 'Features ' + M('h')), sg: { k: 'wall', x: (cG + cI) / 2, y: yG, a: 'c' }, G: word(cG, yW), inp: word(cI, yW), plus: word((cG + cI - o) / 2 + 4 * s, yL, own ? { f: undefined, fx: cG - (cG + cI - o) / 2 - 4 * s } : {}), lik: cap(cI, yT + hl) } });
+    }
+    V.push(fork(true));
+    return { W, H, wide: false, m: 0, F, E, V: wings(V, (i, home) => (home === 0 ? [W * 0.5, -90] : home === 1 ? (i === 1 ? [cL, H + 110] : [-130, H * 0.6]) : i === 1 ? [cR, H + 110] : [W + 130, H * 0.6])) };
+  }
   /* ================================================================ threads */
   const N = 104;                                                            // stations along a bundle
   /* bundles: from, to, sides, colours, travel of the light in px per bin */
   const RIB = {
-    yp: ['y', 'pi', 'RL', 'violet', 'violet'], yh: ['y', 'enc', 'RL', 'violet', 'violet'], pp: ['pi', 'prod', 'RL', 'violet', 'violet'], hp: ['enc', 'prod', 'RL', 'violet', 'violet'], pz: ['prod', 'z', 'RL', 'violet', 'violet'],
-    zd: ['z', 'dec', 'RL', 'violet', 'blue'], dl: ['dec', 'lam', 'RL', 'blue', 'blue'], up: ['lam', 'out', 'RL', 'blue', 'blue'], lm: ['lam', 'mem', 'RL', 'blue', 'blue'], mo: ['mem', 'out', 'RL', 'blue', 'blue'], lb: ['lib', 'fus', 'BT', 'violet', 'violet'],
-    zg: ['z', 'G', 'RL', 'violet', 'green'], hu: ['enc', 'inp', 'RL', 'violet', 'orange'], gp: ['G', 'plus', 'RL', 'green', 'green'], ip: ['inp', 'plus', 'RB', 'orange', 'green'], lo: ['plus', 'G', 'TL', 'green', 'green'], pd: ['plus', 'dec2', 'RL', 'green', 'green'], dk: ['dec2', 'lik', 'RL', 'green', 'green']
+    yp: ['y', 'pi', 'RL', 'violet', 'violet'], yh: ['y', 'enc', 'RL', 'violet', 'violet'], pp: ['pi', 'prod', 'RT', 'violet', 'violet'], hp: ['enc', 'prod', 'RB', 'violet', 'violet'], pz: ['prod', 'z', 'RL', 'violet', 'violet'],
+    zd: ['z', 'dec', 'RL', 'violet', 'blue'], dl: ['dec', 'lib', 'RL', 'blue', 'blue'], up: ['lib', 'out', 'RL', 'blue', 'blue'], lm: ['dec', 'mem', 'RL', 'blue', 'blue'], mo: ['mem', 'hid', 'RL', 'blue', 'blue'],
+    zg: ['z', 'G', 'RL', 'violet', 'green'], hu: ['enc', 'inp', 'RL', 'violet', 'orange'], gp: ['G', 'plus', 'RL', 'green', 'green'], ip: ['inp', 'plus', 'RB', 'orange', 'green'], lo: ['plus', 'G', 'TL', 'green', 'green'], pd: ['plus', 'lik', 'RL', 'green', 'green']
   };
-  const RID = Object.keys(RIB), NR = RID.length, FLIP = new Set(['zg', 'hu', 'gp', 'ip', 'lo', 'pd', 'dk']);
-  const RF = ['w', 'w0', 'w1', 'c0', 'c1', 'f0', 'f1', 'e0', 'e1', 'r', 'pos', 'thin', 'up', 'left'], RDEF = { w: 31, c0: 0, c1: 0, f0: 40, f1: 40, e0: 0, e1: 0, r: 40, pos: 0.5, thin: 0, up: 60, left: 40 };
+  const RID = Object.keys(RIB), NR = RID.length, FLIP = new Set(['zg', 'hu', 'gp', 'ip', 'lo', 'pd']);
+  const RF = ['w', 'w0', 'w1', 'c0', 'c1', 'f0', 'f1', 'e0', 'e1', 'r', 'pos', 'thin', 'up', 'left', 's0'], RDEF = { w: 31, c0: 0, c1: 0, f0: 40, f1: 40, e0: 0, e1: 0, r: 40, pos: 0, thin: 0, up: 60, left: 40, s0: 0 };
   const PAL = ['violet', 'blue', 'green', 'orange', 'ink'];
 
   /* a path of lines and arcs. A piece: x, y, heading, length, curvature */
@@ -227,7 +248,7 @@ if (fig && box && LM) {
     }
     return P;
   }
-  /* from one point to another with the same heading at both ends: line, arc, line, arc, line; l0 and l1 stay straight */
+  /* from one point to another with the same heading at both ends: line, arc, line, arc, line. The first turn comes after pos px; l0 and l1 stay straight */
   function bend(x0, y0, x1, y1, a, r, pos, l0, l1) {
     const fx = Math.cos(a), fy = Math.sin(a), dx = x1 - x0, dy = y1 - y0, go = dx * fx + dy * fy, lat = -dx * fy + dy * fx, s = lat < 0 ? -1 : 1, q = Math.abs(lat);
     if (go < 1) return [];
@@ -239,12 +260,15 @@ if (fig && box && LM) {
       if (q >= own) { R = own / 2; th = Math.PI / 2; mid = q - own; } else { R = (own * own + q * q) / (4 * q); th = Math.acos(1 - q / (2 * R)); mid = 0; }
       ext = own;
     }
-    const l = k0 + (own - ext) * pos;
+    const l = k0 + Math.min(pos, own - ext);
     return pieces([[l], [0, s * th, R], [mid], [0, -s * th, R], [go - ext - l]], x0, y0, a);
   }
-  /* right and up into a part, or down and right into it */
+  /* right and up into a part, right and down into it, down and right, down and left; the last one goes down, back to the left and up again */
   const turnUp = (x0, y0, x1, y1, r) => { const R = Math.max(1, Math.min(r, (x1 - x0) * 0.95, (y0 - y1) * 0.95)); return pieces([[x1 - x0 - R], [0, -Math.PI / 2, R], [y0 - y1 - R]], x0, y0, 0); };
+  const turnDown = (x0, y0, x1, y1, r) => { const R = Math.max(1, Math.min(r, (x1 - x0) * 0.95, (y1 - y0) * 0.95)); return pieces([[x1 - x0 - R], [0, Math.PI / 2, R], [y1 - y0 - R]], x0, y0, 0); };
   const turnIn = (x0, y0, x1, y1, r) => { const R = Math.max(1, Math.min(r, (x1 - x0) * 0.95, (y1 - y0) * 0.95)); return pieces([[y1 - y0 - R], [0, -Math.PI / 2, R], [x1 - x0 - R]], x0, y0, Math.PI / 2); };
+  const turnBack = (x0, y0, x1, y1, r) => { const R = Math.max(1, Math.min(r, (x0 - x1) * 0.95, (y1 - y0) * 0.95)); return pieces([[y1 - y0 - R], [0, Math.PI / 2, R], [x0 - x1 - R]], x0, y0, Math.PI / 2); };
+  const dive = (x0, y0, x1, y1, low, r) => { const R = Math.max(1, Math.min(r, low * 0.9, (x0 - x1) * 0.45)), yB = y1 + low; return pieces([[yB - y0 - R], [0, Math.PI / 2, R], [x0 - x1 - 2 * R], [0, Math.PI / 2, R], [low - R]], x0, y0, Math.PI / 2); };
   /* stations of a path into a texture: x, y, normal | share of the way, weight of the fan at the start, at the end, 0. Returns its length */
   const PT = new Float32Array(NR * N * 8), stat = [];
   function lay(P, f0, f1, e0, e1, row) {
@@ -265,8 +289,9 @@ if (fig && box && LM) {
     if (n > 1 && L - stat[n - 1] < 1.3) stat[n - 1] = L; else if (stat[n - 1] < L) stat[n++] = L;
     const fan = v => { const t = clamp(v); return 1 - t * t * t * (t * (t * 6 - 15) + 10); };
     let j = 0, base = 0;
-    for (let i = 0; i < N; i++) {
-      const v = Math.min(L, stat[Math.min(n - 1, i)]);
+    n = Math.min(n, N); stat[n - 1] = L;
+    for (let i = 0; i < n; i++) {
+      const v = Math.min(L, stat[i]);
       while (j < P.length - 1 && v > base + P[j][3] + 1e-6) { base += P[j][3]; j++; }
       const [x, y, a, , c] = P[j], q = v - base, b = a + c * q, o = e + i * 8;
       PT[o] = c ? x + (Math.sin(b) - Math.sin(a)) / c : x + Math.cos(a) * q;
@@ -274,6 +299,7 @@ if (fig && box && LM) {
       PT[o + 2] = -Math.sin(b); PT[o + 3] = Math.cos(b);
       PT[o + 4] = v / L; PT[o + 5] = f0 > 1 ? fan((v - e0) / f0) : 0; PT[o + 6] = f1 > 1 ? fan((L - v - e1) / f1) : 0; PT[o + 7] = 0;
     }
+    for (let i = n; i < N; i++) PT.copyWithin(e + i * 8, e + (n - 1) * 8, e + n * 8);          // the rest rests on the last one
     return L;
   }
 
@@ -288,21 +314,21 @@ if (fig && box && LM) {
     const R = X.reach, F = X.flip, H = R.d.nHi, all = R.d.T + R.d.F;
     const y0 = (() => { const i0 = sig.reach.length; for (let r = 0; r < H; r++) { const v = new Float32Array(R.S); for (let t = 0; t < R.T; t++) v[t] = Math.min(1, R.y[r * all + t]); sig.reach.push(v); } return i0; })();
     for (const g of ['yp', 'yh']) add(g, y0, 25, { pick: i => 2 * i });
-    const pa = rows(R, span(R.a, 32, R.T), 32, R.T), pb = rows(R, span(R.b, 32, R.T), 32, R.T), pz = rows(R, span(R.z, 32, R.T), 32, R.T), rt = rows(R, R.rate, 65, all), mm = rows(R, R.mem, 16, R.T), ot = rows(R, R.out, 65, all), lb = rows(R, R.L, 65, all);
-    add('pp', pa, 32); add('hp', pb, 32); add('pz', pz, 32); add('zd', pz, 32); add('dl', rt, 65); add('up', ot, 49); add('lm', rt + H, 16, { ink: R.d.follow }); add('mo', mm, 16, { ink: R.d.follow }); add('lb', lb, 33, { pick: i => 2 * i });
-    const fz = rows(F, span(F.z, 8, F.T), 8, F.T), fg = rows(F, span(F.g, 8, F.T), 8, F.T), fr = rows(F, F.rate, 60, F.T);
+    const pa = rows(R, span(R.a, 32, R.T), 32, R.T), pb = rows(R, span(R.b, 32, R.T), 32, R.T), pz = rows(R, span(R.z, 32, R.T), 32, R.T), rt = rows(R, R.rate, 65, all), mm = rows(R, R.mem, 16, R.T), ot = rows(R, R.out, 65, all);
+    add('pp', pa, 32); add('hp', pb, 32); add('pz', pz, 32); add('zd', pz, 32); add('dl', rt, 49); add('up', ot, 49); add('lm', rt + H, 16, { ink: R.d.follow }); add('mo', mm, 16, { ink: R.d.follow });
+    const fz = rows(F, span(F.z, 8, F.T), 8, F.T), fg = rows(F, span(F.g, 8, F.T), 8, F.T);
     let um = 0; for (const v of F.u) um = Math.max(um, Math.abs(v));
     const fu = rows(F, F.u, 8, F.T, v => Math.min(1, Math.abs(v) / um * 1.5)), nf = 24, q = Math.floor(256 / nf), dh = new Float32Array(nf * F.T);
     let mx = 0; for (let i = 0; i < nf; i++) for (let t = 1; t < F.T; t++) mx = Math.max(mx, dh[i * F.T + t] = Math.abs(F.h[i * q * F.T + t] - F.h[i * q * F.T + t - 1]));
     const fh = rows(F, dh, nf, F.T, v => Math.min(1, v / mx * 1.6));
-    add('zg', fz, 8); add('hu', fh, nf); add('gp', fg, 8); add('ip', fu, 8); add('lo', fg, 8); add('pd', fg, 8); add('dk', fr, 30, { pick: i => 2 * i });
+    add('zg', fz, 8); add('hu', fh, nf); add('gp', fg, 8); add('ip', fu, 8); add('lo', fg, 8); add('pd', fg, 8);
   }
   const NT = thr.length, AT = new Float32Array(NT * 8);
   thr.forEach((t, i) => AT.set([t[0], t[1], t[2], (i * 0.61803) % 1, t[3], t[4], t[5], t[2] === 2 ? 0.78 : 0.52], i * 8));
 
   const VS = `#version 300 es
 precision highp float;precision highp int;precision highp sampler2D;
-in float z;uniform sampler2D uP,uA;uniform vec3 uRes;uniform vec4 uG[${3 * NR}];uniform int uOff;uniform vec2 uL[${NR}];
+in float z;uniform sampler2D uP,uA;uniform vec3 uRes;uniform vec2 uDir;uniform vec4 uG[${3 * NR}];uniform int uOff;uniform vec2 uL[${NR}];
 out float d;out float u;out float w;flat out vec4 a;flat out vec4 g;flat out vec4 h;flat out vec4 r;
 vec4 A;vec4 B;vec4 G1;
 vec4 at(int i,int k){vec4 c=texelFetch(uP,ivec2(2*i,k),0),e=texelFetch(uP,ivec2(2*i+1,k),0);
@@ -316,7 +342,7 @@ void main(){
   g.x=q;
   vec4 p=at(i,k);vec2 m=at(max(i-1,0),k).xy,n=at(min(i+1,${N - 1}),k).xy,t=n-m;
   float l=length(t);vec2 c=texelFetch(uP,ivec2(2*i,k),0).zw;t=l>.02?t/l:vec2(c.y,-c.x);
-  d=(float(gl_VertexID%2)*2.-1.+z)*(r.x*2.+1.6);u=p.z;p.xy+=vec2(-t.y,t.x)*d;w=p.x;p.x+=uRes.z;
+  d=(float(gl_VertexID%2)*2.-1.+z)*(r.x*2.+1.6);u=p.z;p.xy+=vec2(-t.y,t.x)*d;w=dot(p.xy,uDir);p.x+=uRes.z;
   gl_Position=vec4(p.x/uRes.x*2.-1.,1.-p.y/uRes.y*2.,0.,1.);
 }`;
   const FS = `#version 300 es
@@ -348,7 +374,7 @@ void main(){
       gl.attachShader(prog, v); gl.attachShader(prog, f); gl.bindAttribLocation(prog, 0, 'z'); gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) { if (!gl.isContextLost()) console.warn('loom', gl.getProgramInfoLog(prog), gl.getShaderInfoLog(v), gl.getShaderInfoLog(f)); gl = null; return; }
       gl.useProgram(prog);
-      loc = {}; ['uP', 'uA', 'uS', 'uRes', 'uG', 'uSz', 'uTau', 'uPul', 'uL', 'uRev', 'uOpen', 'uC', 'uPink', 'uOff'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
+      loc = {}; ['uP', 'uA', 'uS', 'uRes', 'uDir', 'uG', 'uSz', 'uTau', 'uPul', 'uL', 'uRev', 'uOpen', 'uC', 'uPink', 'uOff'].forEach(n => { loc[n] = gl.getUniformLocation(prog, n); });
       gl.uniform1i(loc.uP, 0); gl.uniform1i(loc.uA, 1); gl.uniform1i(loc.uS, 2);
       gl.bindVertexArray(gl.createVertexArray());
       gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(2 * N), gl.STATIC_DRAW);
@@ -372,7 +398,7 @@ void main(){
       gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tA);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tP);
       if (fresh || !C.sent) { gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 2 * N, NR, gl.RGBA, gl.FLOAT, PT); C.sent = true; }
-      gl.uniform3f(loc.uRes, L.W + 2 * L.m, L.H, L.m); gl.uniform1f(loc.uRev, S.rev); gl.uniform1f(loc.uOpen, S.op);
+      gl.uniform3f(loc.uRes, L.W + 2 * L.m, L.H, L.m); gl.uniform1f(loc.uRev, S.rev); gl.uniform2f(loc.uDir, ...L.dir); gl.uniform1f(loc.uOpen, S.op);
       gl.uniform3fv(loc.uC, PAL.flatMap(c => U.C[c].slice(0, 3).map(v => v / 255))); gl.uniform3fv(loc.uPink, U.C.pink.slice(0, 3).map(v => v / 255));
       const gap = clamp(L.W * 0.27, 130, 300); gl.uniform3f(loc.uPul, (time * gap * 0.85) % gap, gap, gap * 0.42);
       gl.uniform4fv(loc.uG, GU); gl.uniform2fv(loc.uL, GL2);
@@ -419,7 +445,7 @@ void main(){
   };
   /* rows of values as an engraving: one line per row, as wide and as dark as its value */
   const engrave = (id, V, n, T, w, h, split, [c0, c1]) => keep(id, w, h, (q, W, H, k) => {
-    const pitch = (h - GAP) / n * k;
+    const pitch = (h - (split < n ? GAP : 0)) / n * k;
     for (let r = 0; r < n; r++) {
       const y = (r + 0.5) * pitch + (r >= split ? GAP * k : 0), y0 = Math.max(0, Math.floor(y - pitch * 0.75)), y1 = Math.min(H - 1, Math.ceil(y + pitch * 0.75));
       for (let i = 0; i < W; i++) {
@@ -452,18 +478,19 @@ void main(){
   const frameOf = (p, w, h) => { const [[cx, rx], [cy, ry]] = p.view || [[0, p.d.pathAsp[0]], [0, p.d.pathAsp[1]]], k = Math.min(w / rx, h / ry) / 2; return [v => w / 2 + (v - cx) * k, v => h / 2 - (v - cy) * k]; };
 
   /* ================================================================ pictures: still(ctx, w, h, p) once, live(ctx, w, h, p, t, now) in every frame */
-  const heat = (key, A, c, line) => ({
-    img: (p, w, h) => engrave(key, p[A], p.n, p.S, w, h, p.d.nHi, ramp(c)),
+  /* rates of n neurons from row r0 on. The ticks are the spikes that stayed hidden from the model */
+  const heat = (key, A, c, r0, n, ticks) => ({
+    img: (p, w, h) => engrave(key, p[A].subarray(r0 * p.S, (r0 + n) * p.S), n, p.S, w, h, n, ramp(c)),
     warm(p, w, h) { this.img(p, w, h); },
-    still(ctx, w, h, p) { pale(ctx, this.img(p, w, h), 0, 0, w, h); if (p.S > p.T) upright(ctx, p.T / p.S * w, -5, h + 5, U.col('line'), 1.4); },
+    still(ctx, w, h, p) { pale(ctx, this.img(p, w, h), 0, 0, w, h); upright(ctx, p.T / p.S * w, -5, h + 5, U.col('line'), 1.4); },
     live(ctx, w, h, p, t) {
       dark(ctx, this.img(p, w, h), 0, 0, w, h, 0, (t + 0.5) / p.S * w);
-      if (key === 'out') {
-        const ry = rowY(p, h), cw = w / p.S, k = (h - GAP) / p.n;
+      if (ticks) {
+        const cw = w / p.S, k = h / n;
         ctx.fillStyle = U.col('ink');
-        for (let r = 0; r < p.n; r++) for (let i = r < p.d.nHi ? p.T : 0; i < Math.min(p.S, t + 0.5); i++) if (p.y[r * p.S + i]) ctx.fillRect((i + 0.5) * cw - 0.9, ry(r) - k * 0.5, 1.8, k);
+        for (let r = 0; r < n; r++) for (let i = r + r0 < p.d.nHi ? p.T : 0; i < Math.min(p.S, t + 0.5); i++) if (p.y[(r + r0) * p.S + i]) ctx.fillRect((i + 0.5) * cw - 0.9, r * k, 1.8, k);
       }
-      upright(ctx, (Math.min(t, p.S - 1) + 0.5) / p.S * w, -6, h + 6, U.col(line || c, 0.85));
+      upright(ctx, (Math.min(t, p.S - 1) + 0.5) / p.S * w, -6, h + 6, U.col(c, 0.85));
     }
   });
   const K = {
@@ -550,9 +577,9 @@ void main(){
         dot(ctx, fx(q[0]), fy(q[1]), 6.4, U.col('ink'), 3.6); dot(ctx, fx(q[0]), fy(q[1]), 2.6, U.col('bg'));
       }
     },
-    lam: heat('lam', 'rate', 'blue'),
-    out: heat('out', 'out', 'blue'),
-    lib: heat('lib', 'L', 'violet'),
+    out: heat('out', 'out', 'blue', 0, 49, true),
+    hid: heat('hid', 'out', 'blue', 49, 16, true),
+    lib: heat('lib', 'L', 'violet', 0, 49, false),
     mem: {
       box(w, h) { const k = Math.min(w, h) / 2; return [v => w / 2 + v * k, v => h / 2 - v * k]; },
       still(ctx, w, h, p) {
@@ -562,21 +589,13 @@ void main(){
       },
       live(ctx, w, h, p, t) {
         const [fx, fy] = this.box(w, h), T = p.T, tt = clamp(t, 0, T - 1), i = Math.min(T - 2, Math.floor(tt)), f = tt - i, q = pt(p.q, tt), x = fx(q[0]), y = fy(q[1]), al = t >= T ? clamp(1 - (t - T) / 2, 0.15, 1) : 1, nb = p.d.nbI.n[1];
+        ctx.strokeStyle = ctx.fillStyle = U.col('blue'); ctx.lineWidth = 0.9;
         for (const [k, g] of [[i, 1 - f], [i + 1, f]]) if (g > 0.02) for (let j = 0; j < nb; j++) {
           const a = p.nbW[k * nb + j], e = p.nbI[k * nb + j] * 2, X1 = fx(p.cloud[e]), Y1 = fy(p.cloud[e + 1]), v = Math.min(1, 0.14 + 3.2 * a) * g * al;
-          ctx.strokeStyle = U.col('blue', v * 0.6); ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X1, Y1); ctx.stroke();
-          dot(ctx, X1, Y1, 1.3 + 2.8 * Math.sqrt(a), U.col('blue', v));
+          ctx.globalAlpha = v * 0.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(X1, Y1); ctx.stroke();
+          ctx.globalAlpha = v; ctx.beginPath(); ctx.arc(X1, Y1, 1.3 + 2.8 * Math.sqrt(a), 0, U.TAU); ctx.fill();
         }
         ctx.globalAlpha = al; dot(ctx, x, y, 5.4, U.col('ink'), 3.2); ctx.globalAlpha = 1;
-      }
-    },
-    /* the weight of the library: violet its share, blue the share of the rates, held-in rows above held-out rows */
-    fus: {
-      live(ctx, w, h, p, t) {
-        const k = (h - 26 - GAP) / p.n, f = clamp(t - p.T + 1), wi = lerp(p.d.w[0], p.d.w[2], f), wo = lerp(p.d.w[1], p.d.w[2], f);
-        ctx.fillStyle = U.col('bg'); ctx.fillRect(-3, 0, w + 6, h);
-        for (let r = 0; r < p.n; r++) { const y = 13 + (r + 0.5) * k + (r >= p.d.nHi ? GAP : 0) - k * 0.32, v = r < p.d.nHi ? wi : wo; ctx.fillStyle = U.col('blue', 0.85); ctx.fillRect(w * v, y, w * (1 - v), k * 0.64); ctx.fillStyle = U.col('violet'); ctx.fillRect(0, y, w * v, k * 0.64); }
-        ctx.fillStyle = U.col('ink'); for (const x of [-4, w + 2.6]) ctx.fillRect(x, 0, 1.4, h);
       }
     },
     G: {
@@ -645,7 +664,6 @@ void main(){
       }
     }
   };
-
   /* ================================================================ words */
   const RB = X.reach.d, FB = X.flip.d, neuron = RB.nHi + RB.follow, hz = v => (Math.exp(v * 10) / RB.bin * 1000).toFixed(1);
   const bits = t => { const b = FB.bits[clamp(Math.round(t), 0, X.flip.T - 1)]; return '<span class="bits">' + [4, 2, 1].map(k => '<i' + (b & k ? ' class="on"' : '') + '></i>').join('') + '</span>'; };
@@ -654,78 +672,91 @@ void main(){
   /* title, formula, text, a value that follows the time */
   const TXT = {
     y: ['Spikes', '', 'Area 2 of somatosensory cortex during a reach: 65 neurons in 20 ms bins. The model reads the 49 held-in neurons. The gray spikes, of 16 held-out neurons and of the last 200 ms, stay hidden from it.', t => (t < RB.T ? count(Math.floor(t)) + ' spikes in this bin' : 'forecast, nothing to read')],
-    pi: ['Retrieval prior', PART.pi[1], 'A library holds the average activity of 16 conditions, reaches and bumps in eight directions, at five time shifts. The held-in spikes weigh its entries, and what they retrieve becomes a Gaussian for every state.', () => Math.max(...RB.pi).toFixed(2) + ' of the weight on reaches to 135°'],
-    enc: ['Evidence encoder', PART.enc[1], 'A bidirectional GRU reads the held-in spikes from both ends. Its features, sorted by the time of their peak, give a second Gaussian for every state. At each moment the upper half knows the past, the lower half the future.'],
+    bb: ['Shared backbone', '', 'A sequential variational autoencoder. It is trained once and gives both branches the same latent path.'],
+    pi: ['Retrieval prior', PART.pi[4], 'A library holds the average activity of 16 conditions, reaches and bumps in eight directions, at five time shifts. The held-in spikes weigh its entries, and what they retrieve becomes a Gaussian for every state.', () => Math.max(...RB.pi).toFixed(2) + ' of the weight on reaches to 135°'],
+    enc: ['Evidence encoder', PART.enc[4], 'A bidirectional GRU reads the held-in spikes from both ends. Its features, sorted by the time of their peak, give a second Gaussian for every state. At each moment the upper half knows the past, the lower half the future.'],
     prod: ['Product of experts', post, 'The two Gaussians are multiplied. In each of the 32 latent dimensions the state is their mean, weighted by precision.', t => 'weight of the prior ' + RB.pw[clamp(Math.floor(t), 0, RB.T - 1)].toFixed(2)],
-    z: ['Latent path', '<i>z</i><sub><i>t</i>+1</sub> ≈ <i>F</i><sub>pred</sub>(<i>z<sub>t</sub></i>)', 'The state is 32 numbers per bin, drawn in their first two principal components among the paths of other validation trials. The dotted end is the forecast, run on from the last state by the backbone’s own flow.', t => (t < RB.T ? 'observed' : 'forecast')],
-    dec: ['Decoder', PART.lam[1], 'One small network turns each state into the log-rates of all neurons. The generative head uses the same decoder, frozen.'],
-    lam: ['Rates before the readout', PART.lam[1], 'One line per neuron, darker and wider for higher rates. The dark thread follows a single held-out neuron through the memory.', t => 'dark thread ' + hz(tap(X.reach.ll, X.reach.S, neuron, t)) + ' spikes/s'],
-    mem: ['Episodic memory', 'log <i>λ</i><sup>mem</sup> = log ' + hat('<i>λ</i>') + ' ' + nb('+ <i>g</i><sub>1</sub> log(<i>m<sup>Y</sup></i>/<i>m<sup>P</sup></i>)') + ' ' + nb('+ <i>g</i><sub>2</sub> log(<i>m<sup>P</sup></i>/' + hat('<i>λ</i>') + ')'), 'Each dot is one of 8,160 training bins. The rates of this moment look up bins with similar rates, and the errors that were made there correct the 16 held-out neurons here.', t => (t < RB.T ? 'one held-out neuron: ' + hz(tap(X.reach.ll, X.reach.S, neuron, t)) + ' → ' + hz(tap(X.reach.lm, RB.T, RB.follow, t)) + ' spikes/s' : 'not used in the forecast')],
-    lib: ['Condition library', '', 'The averages that the prior retrieved, read a second time, now as rates for all 65 neurons.'],
-    fus: ['Library fusion', PART.fus[1], 'Rates and library are averaged in the logarithm. The bar shows the weight of the library in violet: 0.8 for held-in neurons, 0 for held-out ones and 0.2 in the forecast.', t => M('w') + ' = ' + (t < RB.T ? '0.8 | 0' : '0.2')],
-    out: ['Predicted rates', '', 'One rate for every neuron in every bin. The black ticks are the spikes that stayed hidden: the 16 held-out neurons all along, then all 65 in the forecast.', () => RB.gain.toFixed(3) + ' bits per held-out spike'],
-    sg: ['Stop-gradient', '', 'States and features pass from left to right, gradients do not pass back. Training the head cannot change the backbone, the readout or a single prediction.'],
-    G: ['Dynamics', PART.G[1], 'The backbone’s flow plus a small residual network. Left to run without input, it takes states from all over the space to eight points, one for each pattern of three bits.', () => 'keeps 8 of 8 patterns'],
+    z: ['Latent path', '<i>z</i><sub><i>t</i>+1</sub> ≈ <i>F</i><sub>pred</sub>(<i>z<sub>t</sub></i>)', 'The state is 32 numbers per bin, drawn in their first two principal components among the paths of other trials. The dotted end is the forecast, run on by the backbone’s own flow.', t => (t < RB.T ? 'observed' : 'forecast')],
+    ro: ['Retrieval readout', '', 'It turns the latent path into rates for all 65 neurons and refines them with two memories of the training data. The dynamics stay as they are.'],
+    dec: ['Decoder', PART.dec[4], 'One small network turns each state into the log-rates of all neurons. The generative head uses the same decoder, frozen.'],
+    lib: ['Library fusion', PART.lib[4], 'Rates and library are averaged in the logarithm. The library holds the averages that the prior retrieved. Its weight is 0.8 for held-in neurons, 0 for held-out ones and 0.2 in the forecast.', t => M('w') + ' = ' + (t < RB.T ? '0.8 | 0' : '0.2')],
+    mem: ['Episodic memory', PART.mem[4], 'Each dot is one of 8,160 training bins. The rates of this moment look up bins with similar rates, and the errors that were made there correct the 16 held-out neurons here.', t => (t < RB.T ? 'one held-out neuron: ' + hz(tap(X.reach.ll, X.reach.S, neuron, t)) + ' → ' + hz(tap(X.reach.lm, RB.T, RB.follow, t)) + ' spikes/s' : 'not used in the forecast')],
+    out: ['Predicted rates', '', 'One rate for every neuron in every bin: 49 held-in neurons above, 16 held-out ones below. The black ticks are spikes that stayed hidden from the model.', () => RB.gain.toFixed(3) + ' bits per held-out spike'],
+    hid: ['Held-out rates', '', 'The model never reads these 16 neurons. The black ticks are their recorded spikes, drawn over the rates that it predicts for them.', () => RB.gain.toFixed(3) + ' bits per held-out spike'],
+    sg: ['Stop-gradient', '', 'States and features pass through, gradients do not pass back. Training the head cannot change the backbone, the readout or a single prediction.'],
+    sgO: ['Full coupling', '', 'Gradients of the likelihood reach the backbone, and a consistency term ties the rollout to the latent path. The losses come with this term: on the flip-flop, the gradients alone barely change co-bps and leave all eight patterns.'],
+    gh: ['Generative head', '', 'It holds 1.3 to 4.4% of the trainable parameters. From one state it runs alone, with a flow and inputs of its own, and is trained to explain the spikes.'],
+    G: ['Dynamics', PART.G[4], 'The backbone’s flow plus a small residual network. Left to run without input, it takes states from all over the space to eight points, one for each pattern of three bits.', () => 'keeps 8 of 8 patterns'],
     G0: ['Without the residual', '<i>F</i><sub>pred</sub>(<i>z</i>)', 'The backbone’s own flow, from the same states. Without input they end in five points, so three of the eight patterns are lost. The residual, trained behind the stop-gradient, brings them back.', () => 'keeps 5 of 8 patterns'],
-    inp: ['Inputs', '<i>û<sub>t</sub></i> = <i>W</i> [<i>h<sub>t</sub></i> − <i>h</i><sub><i>t</i>−1</sub>, <i>y<sub>t</sub></i> − ' + hat('<i>λ</i>') + '<sub><i>t</i></sub>]', 'A linear map with no bias term reads eight channels from changes in the encoder’s features and from spikes that the backbone did not expect. Orange is the size of the drive, triangles are the true pulses.', t => '|' + M('B') + M('û') + '| = ' + FB.drive[clamp(Math.floor(t), 0, 97)].toFixed(2)],
-    plus: ['Rollout', PART.plus[1], 'Flow plus input, step after step. From one posterior state the head runs alone for 98 bins, and every new state goes back into the flow.', t => 'step ' + (clamp(Math.floor(t), 0, 97) + 1) + ' of 98'],
-    dec2: ['Decoder', 'log <i>λ<sub>t</sub></i> = <i>D</i>(<i>z<sub>t</sub></i>)', 'The same decoder as in the readout, frozen. It turns every state of the rollout into the rates of all 60 neurons.'],
-    lik: ['Poisson likelihood', '−log <i>p</i>(<i>y</i>) = Σ (<i>λ</i> − <i>y</i> log <i>λ</i>) + const', 'Six of the 60 neurons: recorded counts in gray, the rates of the rollout in green. The likelihood of the counts under these rates trains the flow and the inputs, and nothing else.'],
+    inp: ['Inputs', PART.inp[4], 'A linear map with no bias term reads eight channels from changes in the encoder’s features and from spikes that the backbone did not expect. Orange is the size of the drive, triangles are the true pulses.', t => '|' + M('B') + M('û') + '| = ' + FB.drive[clamp(Math.floor(t), 0, 97)].toFixed(2)],
+    plus: ['Rollout', PART.plus[4], 'Flow plus input, step after step. From one posterior state the head runs alone for 98 bins, and every new state goes back into the flow.', t => 'step ' + (clamp(Math.floor(t), 0, 97) + 1) + ' of 98'],
+    lik: ['Poisson likelihood', '−log <i>p</i>(<i>y</i>) = Σ (<i>λ</i> − <i>y</i> log <i>λ</i>) + const', 'The frozen decoder turns every state of the rollout into rates. Six of the 60 neurons are shown: recorded counts in gray, rates in green. The likelihood of the counts trains the flow and the inputs, and nothing else.'],
     /* what the generative head reads, on the flip-flop */
     enc3: ['Features', '<i>h</i> = BiGRU(<i>y</i>)', 'The encoder of a second model, trained on 60 simulated neurons. Its features change when a pulse arrives and hold in between, so their differences tell when an input came.'],
-    z3: ['Latent path', '', 'Seen from this side, the states of the flip-flop form a cube. Its eight corners are the eight patterns of three bits, and each pulse carries the path along an edge to another corner.', t => 'bits ' + bits(t)]
+    z3: ['States', '', 'The states of the flip-flop, from the backbone of a second model. Each pulse carries them to another of eight corners, one for each pattern of three bits.', t => 'bits ' + bits(t)]
   };
   const plain = s => s.replace(/<br>/g, ' ').replace(/<[^>]+>/g, '');
-  const HEAD = [['Shared backbone', 'violet'], ['Prediction', 'blue'], ['Identification', 'green']];
-  /* the line under a region: in the overview, with the gate closed, with the gate open */
-  const SUB = [['trained once', 'unchanged', 'moved by the head’s gradients'], ['leaves the dynamics unchanged', 'identical to the last bit', 'co-bps falls in all 8 runs'], ['leaves every prediction unchanged', 'keeps 6 to 8 of 8 patterns', 'keeps 1 to 4 of 8 patterns']];
-  const SUBN = [['', 'unchanged', 'moved by the head'], ['', 'identical bits', 'co-bps falls'], ['', 'keeps 6 to 8 of 8', 'keeps 1 to 4 of 8']];
+  /* the line under a big word: in the overview, with the gate closed, with the gate open */
+  const SUB = [['trained once', 'unchanged', 'now shaped by the head'], ['leaves the dynamics unchanged', 'identical to the last bit', 'co-bps falls in all 8 pairs'], ['leaves every prediction unchanged', 'keeps 6 to 8 of 8 patterns', 'keeps 1 to 4 of 8 patterns']];
 
   /* ================================================================ state */
   const S = { v: 0, tv: 9, mov: false, s: 0, fade: 1, play: !U.RM, sel: null, open: false, op: 0, F: 0, vis: false, go: U.RM, out: false, rev: U.RM ? 1e5 : -160, demo: U.RM ? 3 : 0, at: 0 };
   let L = null, GL = null, geo = true, raf = 0, last = 0, shown = 0, dressed = -1;
   const DUR = 9.6, DRAIN = 1.2;                                             // seconds for a trial; the light runs out until DRAIN trials
-  const WHO = id => (HOME[id] === 2 || (S.v === 3 && (id === 'z' || id === 'enc')) ? 'flip' : 'reach');
+  const WHO = id => (HOME[id] === 2 ? 'flip' : 'reach');
 
   /* every number of a view moves on a critically damped spring, so a change of view can be turned around at any point */
   const IM = {}, OF = IDS.length * 4, NF = RF.length, NV = OF + NR * NF, NM = IDS.length;
   IDS.forEach((id, i) => { IM[id] = i; });
   const cur = new Float64Array(NV), vel = new Float64Array(NV), aim = new Float64Array(NV), al = new Float64Array(NM + NR), to = new Float64Array(NM + NR), dm = new Float64Array(NM + NR).fill(1), dt1 = new Float64Array(NM + NR).fill(1), pk = new Float64Array(NR), pt1 = new Float64Array(NR);
-  function aimAt(V) {
-    IDS.forEach((id, i) => { const q = V.m[id]; for (let j = 0; j < 4; j++) aim[i * 4 + j] = q[j]; to[i] = q[4]; });
+  function aimAt(V, up) {
+    IDS.forEach((id, i) => {
+      const q = V.m[id], on = q[4], e = i * 4;
+      /* a big word that leaves stays where it is; one that comes back as a title rises into its place */
+      if (BIG.includes(id) && !on) { for (let j = 0; j < 4; j++) aim[e + j] = cur[e + j]; aim[e + 1] -= 26 * up; }
+      else {
+        for (let j = 0; j < 4; j++) aim[e + j] = q[j];
+        if (BIG.includes(id) && al[i] < 0.02) { for (let j = 0; j < 4; j++) { cur[e + j] = q[j]; vel[e + j] = 0; } if (V.t[id].one) cur[e + 1] += 30 * up; }
+      }
+      to[i] = on;
+    });
     RID.forEach((g, i) => { const q = { ...RDEF, ...V.r[g] }; if (q.w0 === undefined) q.w0 = q.w; if (q.w1 === undefined) q.w1 = q.w; RF.forEach((f, j) => { aim[OF + i * NF + j] = q[f]; }); to[NM + i] = V.r[g] ? 1 : 0; });
   }
-  const half = (i, ax) => { const z = SZ[IDS[i]]; return z ? (z[ax] * cur[i * 4 + 2] / 2 + (IDS[i] === 'fus' ? 0 : 3)) * cur[i * 4 + 3] : 0; };
+  /* the side on which a bundle leaves its part and the side on which it arrives; narrow screens change it between views */
+  const ways = [], wayOf = (v, k) => (L.V[v].way || {})[RID[k]] || RIB[RID[k]][2];
+  const half = (i, ax) => { const z = SZ[IDS[i]]; return z ? (z[ax] * cur[i * 4 + 2] / 2 + 3) * cur[i * 4 + 3] : 0; };
   const BACK = [['pd'], ['gp', 'pd', 'plus'], ['ip', 'pd', 'plus'], ['zg', 'gp', 'G'], ['hu', 'ip', 'inp'], ['pz', 'zg', 'z'], ['pp', 'pz', 'prod'], ['hp', 'pz', 'prod'], ['yp', 'pp', 'pi'], ['yh', 'hp', 'enc']];
   function relay() {
     for (let k = 0; k < NR; k++) {
-      const [A, B, sd] = RIB[RID[k]], o = OF + k * NF, q = k * 12, a = al[NM + k] * dm[NM + k];
-      if (a < 0.004) { GU[q] = 0; continue; }
-      const i = IM[A], j = IM[B], [w, w0, w1, c0, c1, f0, f1, e0, e1, r, pos, thin, up, left] = cur.subarray(o, o + NF), way = L.sd[RID[k]] || sd;
-      let x0 = cur[i * 4], y0 = cur[i * 4 + 1], x1 = cur[j * 4], y1 = cur[j * 4 + 1], P;
-      const l0 = (RR + 2) * (1 - cur[i * 4 + 3]), l1 = (RR + 2) * (1 - cur[j * 4 + 3]);
-      if (RID[k] === 'lo') {
+      const [A, B] = RIB[RID[k]], o = OF + k * NF, q = k * 12, a = al[NM + k] * dm[NM + k];
+      if (a < 0.004) { GU[q] = 0; GL2[2 * k + 1] = 0; continue; }
+      const i = IM[A], j = IM[B], [w, w0, w1, c0, c1, f0, f1, e0, e1, r, pos, thin, up, left, s0] = cur.subarray(o, o + NF), way = ways[k];
+      let x0 = cur[i * 4], y0 = cur[i * 4 + 1], x1 = cur[j * 4], y1 = cur[j * 4 + 1], P1;
+      const l0 = P[A].g ? RR + 2 : 0, l1 = P[B].g ? RR + 2 : 0;
+      if (way === 'BB') P1 = dive(x0 + c0, y0, x1 + c1, y1 + half(j, 1), up, r);
+      else if (RID[k] === 'lo') {
         x1 -= half(j, 0);
         const yT = y1 - half(j, 1) - up, xL = x1 - left, R = Math.max(1, Math.min(r, (y0 - yT) * 0.45, left * 0.9)), t = -Math.PI / 2;
-        P = pieces([[y0 - yT - R], [0, t, R], [x0 - xL - 2 * R], [0, t, R], [y1 - yT - 2 * R], [0, t, R], [left - R]], x0, y0, t);
+        P1 = pieces([[y0 - yT - R], [0, t, R], [x0 - xL - 2 * R], [0, t, R], [y1 - yT - 2 * R], [0, t, R], [left - R]], x0, y0, t);
       } else {
-        if (way[0] === 'R') { x0 += half(i, 0); y0 += c0; } else { y0 += half(i, 1); x0 += c0; }
-        if (way[1] === 'L') { x1 -= half(j, 0); y1 += c1; } else { y1 += (way[1] === 'T' ? -1 : 1) * half(j, 1); x1 += c1; }
-        P = way === 'RB' ? turnUp(x0, y0, x1, y1, r) : way === 'BL' ? turnIn(x0, y0, x1, y1, r) : bend(x0, y0, x1, y1, way === 'RL' ? 0 : Math.PI / 2, r, pos, l0, l1);
+        if (way[0] === 'R') { x0 += half(i, 0); y0 += c0; } else { y0 += half(i, 1) + s0; x0 += c0; }
+        if (way[1] === 'L') { x1 -= half(j, 0); y1 += c1; } else if (way[1] === 'R') { x1 += half(j, 0); y1 += c1; } else { y1 += (way[1] === 'T' ? -1 : 1) * half(j, 1); x1 += c1; }
+        P1 = way === 'RB' ? turnUp(x0, y0, x1, y1, r) : way === 'RT' ? turnDown(x0, y0, x1, y1, r) : way === 'BL' ? turnIn(x0, y0, x1, y1, r) : way === 'BR' ? turnBack(x0, y0, x1, y1, r) : bend(x0, y0, x1, y1, way === 'RL' ? 0 : Math.PI / 2, r, pos, l0, l1);
       }
-      const len = lay(P, f0, f1, e0, e1, k), who = FLIP.has(RID[k]);
+      const len = lay(P1, f0, f1, e0, e1, k), who = FLIP.has(RID[k]);
       GU[q] = len ? a : 0; GU[q + 1] = 1; GU[q + 2] = pk[k]; GU[q + 3] = thin; GU[q + 4] = w0; GU[q + 5] = w; GU[q + 6] = w1;
-      GU[q + 8] = len / (who ? 14 : 26); GU[q + 9] = RID[k] === 'zg' || RID[k] === 'hu' ? clamp(1 - (x1 - cur[IM.sg * 4]) / (len || 1)) : 0; GU[q + 10] = PAL.indexOf(RIB[RID[k]][3]); GU[q + 11] = PAL.indexOf(RIB[RID[k]][4]);
+      GU[q + 8] = len / (who ? 14 : 26); GU[q + 9] = RID[k] === 'zg' || RID[k] === 'hu' ? clamp(1 - (L.wide ? x1 - cur[IM.sg * 4] : y1 - cur[IM.sg * 4 + 1]) / (len || 1)) : 0; GU[q + 10] = PAL.indexOf(RIB[RID[k]][3]); GU[q + 11] = PAL.indexOf(RIB[RID[k]][4]);
       GL2[2 * k + 1] = len;
     }
     /* the way of the gradients: from the likelihood back through the sum, the flow and the inputs, and on into the backbone */
-    const across = id => { const i = IM[id] * 4; return lerp(2 * RR, SZ[id] ? SZ[id][0] * cur[i + 2] : 2 * RR, clamp(cur[i + 3])); };
-    for (const [g, from, by] of BACK) { const k = RID.indexOf(g), f = RID.indexOf(from); GL2[2 * k] = from ? GL2[2 * f] + GL2[2 * f + 1] + across(by) : 0; }
+    const across = id => { const i = IM[id] * 4; return lerp(2 * RR, SZ[id] ? SZ[id][L.wide ? 0 : 1] * cur[i + 2] : 2 * RR, clamp(cur[i + 3])); };
+    for (const [g, from, by] of BACK) { const k = RID.indexOf(g), f = RID.indexOf(from); GL2[2 * k] = from && GL2[2 * f + 1] ? GL2[2 * f] + GL2[2 * f + 1] + across(by) : 0; }
   }
 
   /* ================================================================ the figure's parts in the page */
-  const B = 12, R0 = 17;                                                    // canvases reach this far beyond their picture; a ring as it is drawn
+  const B = 12, R0 = 17;                                                    // canvases reach this far beyond their picture; a sign as it is drawn
   const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  const shift = (e, x, y) => { e.style.transform = 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px)'; };
   box.textContent = '';
   const cvP = mk('canvas', 'wv-t'), cvT = mk('canvas', 'wv-t');
   cvT.setAttribute('aria-hidden', 'true'); cvP.setAttribute('aria-hidden', 'true');
@@ -733,21 +764,21 @@ void main(){
   const wall = U.svg('svg', { class: 'wv-w', 'aria-hidden': 'true' }, box), bar = U.svg('path', { class: 'wv-bar1' }, wall);
   const P = {}, LINE = { '×': 'M-6.2-6.2 6.2 6.2M6.2-6.2-6.2 6.2', '+': 'M-7.6 0H7.6M0-7.6V7.6' };
   for (const id of IDS) {
-    const [name, , sign, col] = PART[id], e = mk('button', 'wp'), z = id === 'sg' ? [30, 100] : SZ[id], q = P[id] = { e, z, who: '', next: '', mix: 1, res: 0 };
-    e.type = 'button'; e.setAttribute('aria-label', plain(name) + '. ' + plain(TXT[id][2])); e.style.setProperty('--c', 'var(--' + col + ')');
-    if (z) { q.w = mk('span', 'wp-w'); q.w.style.width = z[0] + 'px'; q.w.style.height = z[1] + 'px'; if (id !== 'sg') { q.a = mk('canvas'); q.b = mk('canvas'); for (const c of [q.a, q.b]) { c.style.left = c.style.top = -B + 'px'; c.style.width = z[0] + 2 * B + 'px'; c.style.height = z[1] + 2 * B + 'px'; } q.w.append(q.a, q.b); } e.append(q.w); }
+    const [name, col, sign] = PART[id], e = mk('button', 'wp'), q = P[id] = { id, e, z: null, big: BIG.includes(id), who: '', res: 0, lt: 0, fo: '' };
+    e.type = 'button'; e.setAttribute('aria-label', plain(name) + '. ' + plain(TXT[id][2])); e.style.setProperty('--c', 'var(--' + col + ')'); e.style.setProperty('--ci', 'var(--' + (col === 'ink' ? 'ink' : col + '-ink') + ')');
+    if (SZ[id] || id === 'sg') { q.w = mk('span', 'wp-w'); if (id !== 'sg') { q.a = mk('canvas'); q.b = mk('canvas'); q.w.append(q.a, q.b); } else { q.w.style.width = '30px'; q.w.style.height = '100px'; } e.append(q.w); }
     if (sign) {
       const R = R0 + 6, g = q.g = U.svg('svg', { class: 'wp-r', viewBox: [-R, -R, 2 * R, 2 * R].join(' '), width: 2 * R, height: 2 * R, 'aria-hidden': 'true' }, e);
-      U.svg('circle', { r: R0 + 3.4, class: 'halo' }, g); U.svg('circle', { r: R0, class: 'ring' }, g);
-      if (LINE[sign]) U.svg('path', { d: LINE[sign], class: 'op' }, g); else { const t = U.svg('text', { class: 'op', y: /[πw]/.test(sign) ? 5.4 : 6.8 }, g); t.textContent = sign; }
+      U.svg('circle', { r: R0 + 3.4, class: 'halo' }, g); U.svg('circle', { r: R0, class: 'ring' }, g); U.svg('path', { d: LINE[sign], class: 'op' }, g);
     }
-    q.l = mk('span', 'wp-l', '<span class="n"></span><span class="f">' + PART[id][1] + '</span>'); q.n = q.l.firstChild; e.append(q.l);
+    q.l = mk('span', 'wp-l no', '<span class="n"></span><span class="x"></span>'); q.n = q.l.firstChild; q.x = q.l.lastChild; e.append(q.l);
+    if (q.big) { q.l.className = 'wp-l k-big'; q.n.innerHTML = name.split(' ').map(s => '<b><s><i>' + s + '</i></s></b>').join(' '); q.x.innerHTML = '<span class="d"></span>'; }
     box.append(e);
   }
-  const heads = HEAD.map(([t, c]) => { const e = mk('p', 'wv-h', '<b>' + t + '</b><span></span>'); e.style.setProperty('--c', 'var(--' + c + ')'); box.append(e); return e; });
-  const nHid = mk('span', 'wv-n', 'gray: hidden from the model'), nWall = mk('span', 'wv-n', 'values pass,<br>gradients do not');
-  const res = mk('label', 'sw wv-res'); res.innerHTML = '<input type="checkbox" checked><span>residual</span>';
-  box.append(nHid, nWall, res);
+  const res = mk('label', 'sw wv-res no'); res.innerHTML = '<input type="checkbox" checked><span>residual</span>';
+  box.append(res);
+  /* the size of every picture at scale 1 */
+  function frames() { for (const id of IDS) { const q = P[id], z = q.z = SZ[id]; if (!z || !q.a) continue; q.w.style.width = z[0] + 'px'; q.w.style.height = z[1] + 'px'; for (const c of [q.a, q.b]) { c.style.left = c.style.top = -B + 'px'; c.style.width = z[0] + 2 * B + 'px'; c.style.height = z[1] + 2 * B + 'px'; } } }
 
   /* paint: the resolution follows the scale of the view */
   function sheet(c, z, r) {
@@ -758,15 +789,15 @@ void main(){
   }
   function still(id) { const q = P[id], k = K[id]; if (!q.a || !q.res) return; const ctx = sheet(q.a, q.z, q.res); if (k.still) k.still(ctx, q.z[0], q.z[1], X[q.who]); }
   function live(id, now) { const q = P[id], k = K[id], p = X[q.who]; if (k.live) k.live(sheet(q.b, q.z, q.res), q.z[0], q.z[1], p, Math.min(S.s, 1) * (p.S - 1), now); }
-  /* bring a picture to the trial and the resolution that a view needs */
-  function ready(id, s) { const q = P[id], r = Math.max(0.2, ratio() * s); if (Math.abs(q.res - r) > 0.004 || q.who !== q.next) { q.res = r; q.who = q.next; still(id); q.dirty = true; } }
+  /* bring a picture to the resolution that a view needs */
+  function ready(id, s) { const q = P[id], r = Math.max(0.2, ratio() * s); if (Math.abs(q.res - r) > 0.004 || q.who !== WHO(id)) { q.res = r; q.who = WHO(id); still(id); } }
 
   /* the pictures of all views are painted ahead in idle moments, so that no change of view has to wait for them */
   let todo = [], idle = 0;
   const soon = window.requestIdleCallback ? f => requestIdleCallback(f, { timeout: 1500 }) : f => setTimeout(f, 60);
   function warm() {
     todo = [];
-    L.V.forEach((V, v) => { for (const id of IDS) if (SZ[id] && K[id].warm && V.m[id][4] && V.m[id][3] > 0.02) todo.push([id, HOME[id] === 2 || (v === 3 && id === 'enc') ? 'flip' : 'reach', Math.max(0.2, ratio() * V.m[id][2])]); });
+    L.V.forEach(V => { for (const id of IDS) if (SZ[id] && K[id].warm && V.m[id][4] && V.m[id][3] > 0.02) todo.push([id, WHO(id), Math.max(0.2, ratio() * V.m[id][2])]); });
     if (!idle && S.vis) idle = soon(chore);
   }
   function chore() {
@@ -776,71 +807,90 @@ void main(){
     idle = soon(chore);
   }
 
-  const SIDE = {
-    T: (x, y, hw, hh) => [x - hw, y - hh - 9, 'translateY(-100%)', 'left'], Q: (x, y, hw, hh) => [x + hw, y - hh - 9, 'translate(-100%,-100%)', 'right'], A: (x, y, hw, hh) => [x, y - Math.max(hh, RR) - 9, 'translate(-50%,-100%)', 'center'], U: (x, y, hw, hh) => [x, y + Math.max(hh, RR) + 9, 'translateX(-50%)', 'center'],
-    L: (x, y, hw) => [x - hw - 14, y, 'translate(-100%,-50%)', 'right'], W: (x, y) => [x - 12, y, 'translate(-100%,-50%)', 'right'], X: (x, y) => [x + 14, y, 'translateY(-50%)', 'left']
-  };
   /* positions on the screen, from the present numbers */
   function pose() {
-    const dress = L.V[Math.max(0, dressed)];
     IDS.forEach((id, i) => {
-      const q = P[id], a = al[i] * dm[i], x = cur[i * 4], y = cur[i * 4 + 1], s = cur[i * 4 + 2], o = cur[i * 4 + 3], on = a > 0.004, z = q.z;
+      const q = P[id], a = al[i], x = cur[i * 4], y = cur[i * 4 + 1], s = cur[i * 4 + 2], o = cur[i * 4 + 3], on = a > 0.004, z = q.z, d = dm[i] < 0.995 ? dm[i].toFixed(3) : '';
       if (q.on !== on) { q.on = on; q.e.style.display = on ? '' : 'none'; }
       if (!on) return;
-      const ring = !q.w || (id !== 'sg' && o < 0.02), v = ring ? al[i] : a, d = ring && dm[i] < 0.995 ? dm[i].toFixed(3) : '';
-      q.e.style.opacity = v > 0.995 ? '' : v.toFixed(3);
-      if (q.d !== d) { q.d = d; if (d) q.e.style.setProperty('--d', d); else q.e.style.removeProperty('--d'); }
-      if (id === 'sg') { q.w.style.transform = 'translate(' + (x - 15).toFixed(2) + 'px,' + (y - s / 2).toFixed(2) + 'px) scaleY(' + (s / 100).toFixed(4) + ')'; }
-      else if (q.w) {
-        const full = Math.hypot(z[0], z[1]) * s / 2 + 2, rr = lerp(RR, full, Math.pow(clamp(o), 1.5));
+      q.e.style.opacity = a > 0.995 ? '' : a.toFixed(3);
+      if (q.d !== d) { q.d = d; if (d) q.e.style.setProperty('--d', d); else q.e.style.removeProperty('--d'); if (q.w) q.w.style.opacity = d; }
+      if (id === 'sg') q.w.style.transform = L.wide ? 'translate(' + (x - 15).toFixed(2) + 'px,' + (y - s / 2).toFixed(2) + 'px) scaleY(' + (s / 100).toFixed(4) + ')' : 'translate(' + (x - s / 2).toFixed(2) + 'px,' + (y - 15).toFixed(2) + 'px) scale(' + (s / 30).toFixed(4) + ',.3)';
+      else if (z) {
+        const full = Math.hypot(z[0], z[1]) * s / 2 + 2, rr = lerp(4, full, Math.pow(clamp(o), 1.5));
         q.w.style.transform = 'translate(' + (x - z[0] * s / 2).toFixed(2) + 'px,' + (y - z[1] * s / 2).toFixed(2) + 'px) scale(' + s.toFixed(4) + ')';
-        q.w.style.visibility = o < 0.02 ? 'hidden' : '';
-        q.w.style.clipPath = o > 0.99 ? '' : 'circle(' + (rr / s).toFixed(1) + 'px)';
-        q.seen = o >= 0.02;
-        if (q.g) { q.g.style.transform = 'translate(' + (x - R0 - 6).toFixed(2) + 'px,' + (y - R0 - 6).toFixed(2) + 'px) scale(' + (rr / R0).toFixed(3) + ')'; q.g.style.opacity = clamp(1 - o * 1.5).toFixed(3); q.g.style.visibility = o > 0.68 ? 'hidden' : ''; }
-      } else q.g.style.transform = 'translate(' + (x - R0 - 6).toFixed(2) + 'px,' + (y - R0 - 6).toFixed(2) + 'px) scale(' + (RR / R0).toFixed(3) + ')';
-      const l = dress.l[id];
-      if (l) { const hw = z && id !== 'sg' ? z[0] * s / 2 * o : 0, hh = z && id !== 'sg' ? z[1] * s / 2 * o : 0, [lx, ly, tr] = SIDE[l[0]](x, y, hw, hh); q.l.style.transform = 'translate(' + (lx + (l[2] || 0)).toFixed(1) + 'px,' + (ly + (l[3] || 0)).toFixed(1) + 'px) ' + tr; }
+        q.w.style.visibility = o < 0.02 ? 'hidden' : ''; q.w.style.clipPath = o > 0.99 ? '' : 'circle(' + (rr / s).toFixed(1) + 'px)'; q.seen = o >= 0.02;
+      }
+      if (q.g) q.g.style.transform = 'translate(' + (x - R0 - 6).toFixed(2) + 'px,' + (y - R0 - 6).toFixed(2) + 'px) scale(' + (RR / R0).toFixed(3) + ')';
+      if (q.big) shift(q.l, x, y);
     });
-    /* the wall opens where the two bundles cross it */
-    const i = IM.sg * 4, x = cur[i], y0 = cur[i + 1] - cur[i + 2] / 2, y1 = cur[i + 1] + cur[i + 2] / 2, g = S.op * 17, a = cur[IM.G * 4 + 1], b = cur[IM.inp * 4 + 1];
+    /* the wall opens where the bundles cross it */
+    const i = IM.sg * 4, n = L.wide ? 1 : 0, x = cur[i + 1 - n], y0 = cur[i + n] - cur[i + 2] / 2, y1 = cur[i + n] + cur[i + 2] / 2, g = S.op * (L.wide ? 17 : 13), a = cur[IM.G * 4 + n], b = cur[IM.inp * 4 + n];
+    const cuts = g < 0.5 ? [[y0, y1]] : Math.abs(a - b) < 2 * g + 4 ? [[Math.min(y0, a - g - 8), a - g], [a + g, Math.max(y1, a + g + 8)]] : [[Math.min(y0, Math.min(a, b) - g - 8), Math.min(a, b) - g], [Math.min(a, b) + g, Math.max(a, b) - g], [Math.max(a, b) + g, Math.max(y1, Math.max(a, b) + g + 8)]];
     wall.style.opacity = (al[IM.sg] * dm[IM.sg]).toFixed(3);
-    bar.setAttribute('d', g < 0.5 ? `M${x} ${y0}V${y1}` : `M${x} ${Math.min(y0, a - g - 8)}V${a - g}M${x} ${a + g}V${b - g}M${x} ${b + g}V${Math.max(y1, b + g + 8)}`);
+    bar.setAttribute('d', cuts.map(([p, q]) => (L.wide ? `M${x} ${p}V${q}` : `M${p} ${x}H${q}`)).join(''));
   }
-  /* the words of a view: they leave when it changes and return when it has settled */
+  /* the words of a view: they leave when it changes and return when it has settled. The big words stay and travel */
   function dress(v) {
     const V = L.V[v];
     dressed = v;
     for (const id of IDS) {
-      const l = V.l[id], q = P[id], e = q.l;
-      e.classList.toggle('no', !l);
-      if (!l) continue;
-      q.n.innerHTML = l[4] || PART[id][0]; e.classList.toggle('ff', !!l[1] && !!PART[id][1]); e.style.textAlign = SIDE[l[0]](0, 0, 0, 0)[3]; e.classList.toggle('two', !!V.two && (l[0] === 'U' || l[0] === 'A') && id !== 'inp');
+      const t = V.t[id], q = P[id];
+      if (q.big) continue;
+      if (!t) { q.l.classList.add('no'); continue; }
+      const p = PART[id], d = t.d === undefined ? (t.k === 'word' ? p[3] : '') : t.d, f = t.f === undefined ? (t.k === 'word' ? p[4] : '') : t.f;
+      q.l.className = 'wp-l k-' + t.k + ' ' + (t.a || 'l');
+      q.n.innerHTML = '<i>' + (t.n || p[0]) + '</i>'; q.x.innerHTML = (d ? '<span class="d">' + d + '</span>' : '') + (f ? '<span class="f">' + f + '</span>' : '');
+      const css = (k, v) => { if (v === undefined) q.l.style.removeProperty(k); else q.l.style.setProperty(k, v.toFixed(1) + 'px'); }, fs = L.F[t.k];
+      css('--w', t.w); css('--wf', t.wf); css('--py', t.band && (t.band - fs * 1.12) / 2 + 3); css('--ty', t.band && t.band / 2 + 6); css('--fx', t.fx);
+      if (t.fy) { const [e, g] = q.x.children; g.style.marginTop = Math.max(0.34 * L.F.f, t.fy - q.x.offsetTop - e.offsetHeight).toFixed(1) + 'px'; }
+      shift(q.l, t.x, t.y);
     }
-    heads.forEach((e, i) => { const h = V.h[i]; e.classList.toggle('no', !h); if (h) e.style.transform = 'translate(' + h[0].toFixed(1) + 'px,' + h[1].toFixed(1) + 'px)'; });
-    const at = (e, x, y) => { e.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)'; }, m = V.m;
-    nHid.classList.toggle('no', v !== 1 || !L.wide); at(nHid, 0, m.y[1] + SZ.y[1] * m.y[2] / 2 + 12);
-    nWall.classList.toggle('no', v !== 3 || !L.wide); at(nWall, m.sg[0] + 14, (m.G[1] + m.inp[1]) / 2 - 20);
-    res.classList.toggle('no', v !== 3); at(res, m.G[0] + SZ.G[0] * m.G[2] / 2 - (L.wide ? 104 : 92), m.G[1] + SZ.G[1] * m.G[2] / 2 + (L.wide ? 2 : 0));
+    res.classList.toggle('no', !V.res); if (V.res) { shift(res, ...V.res); if (!L.wide) res.style.transform += ' translate(-50%,-50%)'; }
     sub();
   }
+  /* the light on the threads goes on through the letters: the mean activity of a bundle as a strip of colour behind each word */
+  const RUN = { bb: 'yp', pi: 'yp', enc: 'yh', dec: 'zd', ro: 'zd', lib: 'dl', mem: 'lm', gh: 'zg', G: 'zg', inp: 'hu', plus: 'lo', z: 'zg' }, strips = {};
+  function strip(g, col) {
+    const key = g + col;
+    if (strips[key]) return strips[key];
+    const who = FLIP.has(g) ? 'flip' : 'reach', T = X[who].T, k = RID.indexOf(g), rows = thr.filter(t => t[0] === k).map(t => sig[who][t[1]]), A = Array.from({ length: T }, (_, t) => rows.reduce((s, v) => s + v[t], 0) / rows.length), B1 = A.map((v, t) => (A[Math.max(0, t - 1)] + 2 * v + A[Math.min(T - 1, t + 1)]) / 4), so = [...B1].sort((a, b) => a - b), lo = so[Math.floor(T * 0.35)], hi = so[T - 1], px = who === 'flip' ? 14 : 26, c = U.C[col], dk = U.C.ink;
+    const at = v => 'rgb(' + mix(c, dk, 0.46 * Math.pow(clamp((v - lo) / (hi - lo || 1)), 1.4)).map(Math.round).join(',') + ')';
+    return (strips[key] = { T, px, css: 'linear-gradient(90deg,' + B1.map((_, i) => at(B1[T - 1 - i]) + ' ' + ((i + 0.5) / T * 100).toFixed(2) + '%').join(',') + ')' });
+  }
+  let lit = [];
+  function glow() {
+    lit = [];
+    for (const id of IDS) {
+      const t = L.V[S.v].t[id], q = P[id], g = id === 'enc' && S.v === 3 ? 'hu' : RUN[id];
+      if (!t || !g || (t.k === 'cap')) { q.l.classList.remove('lit'); continue; }
+      const m = strip(g, PART[id][1]), e = [...q.n.querySelectorAll('i:not(.m)')], from = L.V[S.v].m[RIB[g][0]];
+      q.l.classList.add('lit'); q.l.style.setProperty('--li', m.css); q.l.style.setProperty('--lw', m.T * m.px + 'px');
+      e.forEach((n, i) => lit.push([n, m, Math.max(0, t.x - (from ? from[0] : 0)) + (t.one && i ? 120 : 0)]));
+    }
+  }
   function sub() {
-    const n = dressed === 4 ? (S.open ? 2 : 1) : 0, l = L.V[Math.max(0, dressed)].l.sg;
-    if (l) P.sg.n.innerHTML = n !== 2 ? l[4] || PART.sg[0] : L.wide ? 'Stop-gradient<br><em>removed</em>' : '<em>Gate<br>open</em>';
-    heads.forEach((e, i) => { e.lastChild.textContent = (L.wide ? SUB : SUBN)[i][n]; e.classList.toggle('hit', n === 2); });
+    const n = S.v === 4 ? (S.open ? 2 : 1) : 0;
+    BIG.forEach((id, i) => {
+      const t = L.V[S.v].t[id], q = P[id], fresh = al[IM[id]] < 0.02;                 // a word that was away takes its new form at once
+      if (t) { if (fresh) q.l.classList.add('cut'); q.l.classList.toggle('one', !!t.one); q.l.classList.toggle('c', t.a === 'c'); if (t.w) q.l.style.setProperty('--w', t.w.toFixed(0) + 'px'); if (fresh) { q.l.offsetWidth; q.l.classList.remove('cut'); } }
+      q.l.classList.toggle('mute', !t || t.d === undefined);
+      if (t && t.d !== undefined) { q.x.firstChild.textContent = SUB[i][n]; q.l.classList.toggle('hit', n === 2); }
+    });
+    glow();
   }
 
   /* ================================================================ a change of view */
   function view(v, now) {
     if (v === S.v && dressed >= 0 && !now) return;
+    const up = v > S.v ? 1 : -1;
     if (v !== S.v) S.sel = null;
     S.v = v; S.tv = 0; S.mov = true;
-    aimAt(L.V[v]); box.classList.add('go'); box.dataset.v = v;
-    for (const id of IDS) if (SZ[id]) { P[id].next = WHO(id); }
+    aimAt(L.V[v], up); box.classList.add('go'); box.dataset.v = fig.dataset.v = v;
     if (v !== 4) { if (S.open) open(false); if (S.demo < 2) S.demo = S.at = 0; }
-    chapters(); tell(); gradient();
-    if (now || U.RM) { cur.set(aim); vel.fill(0); al.set(to); S.mov = false; settle(); }
-    else for (const id of IDS) if (SZ[id] && to[IM[id]] && aim[IM[id] * 4 + 3] > 0.02) { const s = Math.max(cur[IM[id] * 4 + 2], aim[IM[id] * 4 + 2]); if (P[id].next === P[id].who || al[IM[id]] < 0.02 || cur[IM[id] * 4 + 3] < 0.05) ready(id, s); }
+    chapters(); tell(); gradient(); sub();
+    if (now || U.RM) { cur.set(aim); vel.fill(0); al.set(to); for (let k = 0; k < NR; k++) ways[k] = wayOf(v, k); S.mov = false; pose(); settle(); }
+    else for (const id of IDS) if (SZ[id] && to[IM[id]] && aim[IM[id] * 4 + 3] > 0.02) ready(id, Math.max(cur[IM[id] * 4 + 2], aim[IM[id] * 4 + 2]));
     geo = true; wake();
   }
   function settle() {
@@ -849,37 +899,56 @@ void main(){
   }
   function gradient() {
     const g = S.v === 4;
-    RID.forEach((r, i) => { pt1[i] = g && (['zg', 'hu', 'gp', 'ip', 'pd'].includes(r) || (S.open && ['yp', 'yh', 'pp', 'hp', 'pz'].includes(r))) ? 1 : 0; });
+    RID.forEach((r, i) => { pt1[i] = g && (r === 'zg' || (S.open && ['yp', 'yh', 'pz'].includes(r))) ? 1 : 0; });
     fig.classList.toggle('open', S.open);
   }
-  function open(on) { S.open = on; sgOff.checked = on; gradient(); sub(); evi.classList.toggle('on', on); wake(); }
+  function open(on) { S.open = on; sgOn.checked = !on; gradient(); sub(); evi.classList.toggle('on', on); if (S.sel === 'sg') tell(); wake(); }
 
   /* ================================================================ the reading: one text for every view, and one for the part under the pointer */
-  const cards = $$('.wv-step'), part = $('#wvPart'), evi = $('#wvEvi'), sgOff = $('#sgOff'), chaps = $$('#wvCh button'), play = $('#lmPlay'), slide = $('#lmT'), ms = $('#lmMs');
+  const cards = $$('.wv-step'), part = $('#wvPart'), evi = $('#wvEvi'), sgOn = $('#sgOn'), chaps = $$('#wvCh button'), play = $('#lmPlay'), slide = $('#lmT'), ms = $('#lmMs');
   const CON = Object.fromEntries(IDS.map(id => [id, RID.filter(g => RIB[g][0] === id || RIB[g][1] === id)]));
   let said = null, val = null;
   function tell() {
-    const s = S.sel, k = s && (s === 'G' && S.F ? 'G0' : S.v === 3 && TXT[s + '3'] ? s + '3' : s), t = k && TXT[k];
-    cards.forEach((c, i) => c.classList.toggle('on', i === S.v));
+    const s = S.sel, k = s && (s === 'G' && S.F ? 'G0' : s === 'sg' && S.v === 4 && S.open ? 'sgO' : S.v === 3 && TXT[s + '3'] ? s + '3' : s), t = k && TXT[k];
+    cards.forEach((c, i) => c.classList.toggle('on', i === S.v)); evi.classList.toggle('show', S.v === 4);
     fig.classList.toggle('told', !!t);
-    if (t && said !== k) {
-      part.innerHTML = '<div><h3>' + t[0] + '</h3>' + (t[1] ? '<p class="lm-f">' + t[1] + '</p>' : '') + '<p class="lm-v" aria-hidden="true"></p></div><div><p>' + t[2] + '</p></div><button class="lm-c" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>';
-      val = $('.lm-v', part); val._f = t[3]; val._w = SZ[s] || s === 'plus' || s === 'prod' ? (P[s].next || (HOME[s] === 2 ? 'flip' : 'reach')) : 'reach'; val._s = null;
+    if (t && said !== k + S.v) {
+      const own = L.V[S.v].t[s], twice = own && own.k === 'word' && L.wide;          // the figure shows the formula already
+      part.innerHTML = '<div><h3>' + t[0] + '</h3>' + (t[1] && !twice ? '<p class="lm-f">' + t[1] + '</p>' : '') + '<p class="lm-v" aria-hidden="true"></p></div><div><p>' + t[2] + '</p></div><button class="lm-c" type="button" aria-label="Close"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button>';
+      val = $('.lm-v', part); val._f = t[3]; val._w = k === 'z3' ? 'flip' : HOME[s] === 2 ? 'flip' : 'reach'; val._s = null;
     }
-    said = k;
+    said = k && k + S.v;
+    if (t && L.wide) beside(); else if (!L.wide) part.style.transform = '';
     const near = s && new Set(CON[s]);
-    IDS.forEach((id, i) => { dt1[i] = !s || id === s ? 1 : 0.36; P[id].e.classList.toggle('sel', id === s); });
+    IDS.forEach((id, i) => { dt1[i] = !s || id === s || (P[id].big && L.V[S.v].t[id] && L.V[S.v].t[id].one) ? 1 : 0.36; P[id].e.classList.toggle('sel', id === s); });
     RID.forEach((g, i) => { dt1[NM + i] = !s || near.has(g) ? 1 : 0.36; });
     wake();
   }
+  /* on wide screens the card stands beside its part, on the side that has room for it */
+  function beside() {
+    const q = P[S.sel], o = box.getBoundingClientRect(), R = [q.w && S.sel !== 'sg' && q.seen ? q.w : null, q.g, ...(q.big ? [...q.n.querySelectorAll('s'), q.l.classList.contains('mute') ? null : q.x] : [q.n, q.x])].filter(e => e && !(q.l.classList.contains('no') && q.l.contains(e))).map(e => e.getBoundingClientRect()).filter(r => r.width > 1);
+    const gate = S.sel === 'sg' && S.v === 4;                                       // here the switch is what the card belongs to
+    if (S.sel === 'sg') R.push((gate ? $('#evSw') : q.w).getBoundingClientRect());
+    if (!R.length) return;
+    const w = part.offsetWidth, h = part.offsetHeight, g = 18;
+    /* first with room for the picture and its words, then with room for the picture alone */
+    let x = 0, y = 0;
+    for (const l of [R, R.slice(0, 1)]) {
+      const x0 = Math.min(...l.map(r => r.left)) - o.left, x1 = Math.max(...l.map(r => r.right)) - o.left, y0 = Math.min(...l.map(r => r.top)) - o.top, y1 = Math.max(...l.map(r => r.bottom)) - o.top, yc = clamp((y0 + y1 - h) / 2 + (gate ? 14 : 0), 6, Math.max(6, L.H - h - 6)), xc = clamp(x0, 0, L.W - w);
+      const at = [gate ? [x0 - g - w, yc] : [x1 + g, yc], gate ? [x1 + g, yc] : [x0 - g - w, yc], [xc, y1 + g], [xc, y0 - g - h]].find(([a, b]) => a >= -12 && a + w <= L.W + 12 && b >= 0 && b + h <= L.H);
+      [x, y] = at || [xc, Math.max(0, y0 - g - h)];
+      if (at) break;
+    }
+    shift(part, x, y);
+  }
   const pick = id => { if (S.sel !== id) { S.sel = id; tell(); } };
-
   /* ================================================================ time */
   function setPlay(on) { S.play = on; play.classList.toggle('off', !on); play.setAttribute('aria-label', on ? 'Pause' : 'Play'); wake(); }
   function wake() { if (!raf && L) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+  let lt = 0;
   function frame(now) {
     raf = 0;
-    const dt = Math.min(0.05, (now - last) / 1000), far = L.W + 260, ez = r => 1 - Math.exp(-dt * r);
+    const dt = Math.min(0.05, (now - last) / 1000), far = L.W * L.dir[0] + L.H * L.dir[1] + 260, ez = r => 1 - Math.exp(-dt * r);
     last = now;
     let busy = S.play || (S.v === 4 && !U.RM);
     if (S.rev < far && S.go) { S.rev += dt * (far + 160) / 1.5; busy = true; }
@@ -899,19 +968,23 @@ void main(){
       if (S.tv > 1.4) { cur.set(aim); vel.fill(0); S.mov = false; settle(); }
     }
     for (let i = 0; i < NM + NR; i++) {
-      const up = to[i] > al[i], d = to[i] - al[i];
-      if (d) { if (!up || S.tv > 0.2 || U.RM) { al[i] += d * ez(up ? 6.5 : 13); if (Math.abs(to[i] - al[i]) < 0.005) al[i] = to[i]; } busy = geo = true; }
+      const k = i - NM, turn = k >= 0 && ways[k] !== wayOf(S.v, k), up = !turn && to[i] > al[i], d = (turn ? 0 : to[i]) - al[i];
+      if (turn && al[i] < 0.02) { ways[k] = wayOf(S.v, k); busy = geo = true; }          // a bundle that changes sides fades out and comes back
+      if (d) { if (!up || S.tv > 0.2 || U.RM) { al[i] += d * ez(up ? 6.5 : 13); if (Math.abs(d) < 0.006) al[i] = turn ? 0 : to[i]; } busy = geo = true; }
       const e = dt1[i] - dm[i]; if (e) { dm[i] += e * (U.RM ? 1 : ez(11)); if (Math.abs(dt1[i] - dm[i]) < 0.005) dm[i] = dt1[i]; busy = geo = true; }
     }
     for (let i = 0; i < NR; i++) { const e = pt1[i] - pk[i]; if (e) { pk[i] += e * (U.RM ? 1 : ez(5)); if (Math.abs(pt1[i] - pk[i]) < 0.005) pk[i] = pt1[i]; busy = geo = true; } }
     { const e = (S.open ? 1 : 0) - S.op; if (e) { S.op += e * (U.RM ? 1 : ez(6)); if (Math.abs((S.open ? 1 : 0) - S.op) < 0.004) S.op = S.open ? 1 : 0; busy = geo = true; } }
-    /* a picture that changes its trial does so behind a short fade */
-    for (const id of ['z', 'enc']) { const q = P[id]; if (q.next !== q.who || q.mix < 1) { if (q.next !== q.who) { q.mix -= dt / 0.2; if (q.mix <= 0 || U.RM) { q.mix = 0; ready(id, Math.max(cur[IM[id] * 4 + 2], aim[IM[id] * 4 + 2])); } } else q.mix = Math.min(1, q.mix + dt / 0.34); q.w.style.opacity = q.mix; busy = true; } }
     const moved = geo;
     if (geo) { relay(); pose(); geo = false; }
     if (GL.ok) GL.draw(now / 1000, moved); else if (moved) drawPlain(cvP);
     if (!S.out) { reveal(); S.out = S.rev >= far; }
-    for (const id of IDS) { const q = P[id]; if (q.on && q.seen && q.b && K[id].live) { q.b.style.opacity = S.fade < 1 ? S.fade.toFixed(3) : ''; live(id, now); } }
+    /* pictures and letters are painted 60 times a second, on narrow screens 30 times: first those that have waited longest */
+    const gap = L.wide ? 13 : 28, due = [];
+    for (const id of IDS) { const q = P[id]; if (q.on && q.seen && q.b && K[id].live) { const o = S.fade < 1 ? S.fade.toFixed(3) : ''; if (q.fo !== o) q.b.style.opacity = q.fo = o; if (!busy || now - q.lt > gap) due.push(q); } }
+    if (busy && !L.wide && due.length > 2) { due.sort((a, b) => a.lt - b.lt); due.length = 2; }
+    for (const q of due) { q.lt = now; live(q.id, now); }
+    if (!busy || now - lt > gap) { lt = now; for (const [e, m, d] of lit) e.style.backgroundPositionX = Math.round(-((m.T - 1 - S.s * (m.T - 1)) * m.px + d)) + 'px'; }
     if (now - shown > 90 || !busy) {
       shown = now;
       if (document.activeElement !== slide || S.play) slide.value = Math.round(Math.min(1, S.s) * 1000);
@@ -923,61 +996,69 @@ void main(){
   }
   /* on its first showing the figure appears behind the first light */
   function reveal() {
-    const e = i => clamp((S.rev - cur[i * 4]) / 70);
+    const e = i => clamp((S.rev - cur[i * 4] * L.dir[0] - cur[i * 4 + 1] * L.dir[1]) / 70);
     IDS.forEach((id, i) => { const v = e(i); P[id].e.style.visibility = v > 0 ? '' : 'hidden'; if (v < 1) P[id].e.style.opacity = (v * al[i]).toFixed(3); else if (al[i] * dm[i] > 0.995) P[id].e.style.opacity = ''; });
-    heads.forEach((h, i) => { const p = L.V[0].h[i]; if (p) h.style.opacity = S.rev > p[0] + 130 ? '' : 0; });
     wall.style.opacity = e(IM.sg) * al[IM.sg] * dm[IM.sg];
   }
 
-  /* ================================================================ the ablation: patterns kept and co-bps, isolated against coupled */
+  /* ================================================================ the evidence at the ends of the branches: isolated and coupled runs of the paper */
   function ablation() {
-    const a = $('#ablModes'), b = $('#ablCo');
-    if (!a || !b || !D || !D.ablation) return;
-    const A = D.ablation, H = Math.round(clamp((evi.clientHeight - 150) / 2, 96, 210)) || 132, say = (p, s, at, c, w) => { const t = U.svg('text', at, p); t.textContent = s; t.style.fill = c || 'var(--ink2)'; if (w) t.style.fontWeight = w; return t; };
-    const size = e => { const W = Math.max(220, Math.round(e.getBoundingClientRect().width)); e.setAttribute('viewBox', '0 0 ' + W + ' ' + H); e.style.height = H + 'px'; e.textContent = ''; return W; };
-    let W = size(a), X1 = i => 34 + i * (W - 48) / (A.modes.length - 1), Y = v => 36 + (8 - v) / 8 * (H - 46);
-    say(a, 'Patterns kept, six paired fits', { x: 0, y: 14 }, 'var(--ink)', 580);
-    for (const v of [0, 4, 8]) { U.svg('line', { x1: 20, y1: Y(v), x2: W, y2: Y(v), stroke: v ? 'var(--line2)' : 'var(--line)', 'stroke-width': 1 }, a); say(a, String(v), { x: 0, y: Y(v) + 5 }, 'var(--ink3)'); }
-    A.modes.forEach(([p, q], i) => {
-      const x = X1(i), g = U.svg('g', { class: 'cou' }, a);
-      U.svg('line', { x1: x, y1: Y(p), x2: x, y2: Y(q), stroke: 'var(--pink)', 'stroke-width': 2, 'stroke-opacity': 0.6 }, g); U.svg('circle', { cx: x, cy: Y(q), r: 6, fill: 'var(--pink)' }, g);
-      U.svg('circle', { cx: x, cy: Y(p), r: 6, fill: 'var(--green)', class: 'iso' }, a);
-    });
-    a.setAttribute('aria-label', 'Flip-flop patterns kept by the head, isolated and coupled, for six fits: ' + A.modes.map(m => m.join(' to ')).join(', ') + '.');
-    W = size(b);
-    const n = A.dco.length, lo = -0.0046; X1 = i => 62 + i * (W - 76) / (n - 1); Y = v => 40 + v / lo * (H - 50);
-    say(b, 'Change in co-bps, eight paired runs', { x: 0, y: 14 }, 'var(--ink)', 580);
-    for (const v of [0, -0.002, -0.004]) { U.svg('line', { x1: 48, y1: Y(v), x2: W, y2: Y(v), stroke: v ? 'var(--line2)' : 'var(--line)', 'stroke-width': 1 }, b); say(b, v ? '−' + Math.abs(v).toFixed(3) : '0', { x: 0, y: Y(v) + 5 }, 'var(--ink3)'); }
-    A.dco.forEach((v, i) => { const g = U.svg('g', { class: 'cou' }, b); U.svg('line', { x1: X1(i), y1: Y(0), x2: X1(i), y2: Y(v), stroke: 'var(--pink)', 'stroke-width': 2, 'stroke-opacity': 0.6 }, g); U.svg('circle', { cx: X1(i), cy: Y(v), r: 6, fill: 'var(--pink)' }, g); U.svg('circle', { cx: X1(i), cy: Y(0), r: 6, fill: 'var(--green)', class: 'iso' }, b); });
-    b.setAttribute('aria-label', 'Change in co-bps when the parts are coupled, for eight paired runs: between −0.0042 and −0.0013, a loss in every run.');
+    const a = $('#ablModes'), b = $('#ablCo'), A = D && D.ablation, E = L.E;
+    if (!a || !b || !A) return;
+    const txt = (p, s, at, c) => { const t = U.svg('text', at, p); t.textContent = s; if (c) t.style.fill = c; return t; };
+    const size = (e, h) => { const W = Math.max(100, Math.round(e.getBoundingClientRect().width)), H = Math.round(h); e.setAttribute('viewBox', '0 0 ' + W + ' ' + H); e.style.height = H + 'px'; e.textContent = ''; return [W, H]; };
+    /* change in co-bps: every coupled run falls below its isolated twin */
+    let [W, H] = size(b, E.co[3]);
+    const n = A.dco.length, lo = -0.0045, pad = L.wide ? 64 : 50, bw = Math.min(20, (W - pad) / n * 0.62), x = i => pad + (i + 0.5) * (W - pad) / n, Y = v => (L.wide ? 12 : 8) + v / lo * (H - (L.wide ? 24 : 14));
+    for (const v of [0, -0.002, -0.004]) { U.svg('line', { x1: pad - 8, y1: Y(v), x2: W, y2: Y(v), class: v ? 'gl' : 'gl zero' }, b); txt(b, v ? '−' + Math.abs(v).toFixed(3) : '0', { x: pad - (L.wide ? 16 : 13), y: Y(v) + (L.wide ? 5.5 : 4.4), 'text-anchor': 'end' }); }
+    A.dco.forEach((v, i) => { const g = U.svg('g', { class: 'cou', style: '--i:' + i }, b); U.svg('rect', { x: x(i) - bw / 2, y: Y(0), width: bw, height: Y(v) - Y(0), rx: 2 }, g); });
+    b.setAttribute('aria-label', 'Change in the backbone’s co-bps under full coupling, for eight pairs of runs: between −0.0042 and −0.0013, a loss in every pair.');
+    /* the eight patterns of the flip-flop in six fits: one dot for a pattern that the head keeps */
+    [W, H] = size(a, E.mo[3]);
+    const m = A.modes.length, py = (H - 6) / 8, r = Math.min(8.4, py * 0.36), X1 = i => r + 2 + i * (W - 2 * r - 4) / (m - 1);
+    A.modes.forEach(([p, q], i) => { for (let k = 0; k < 8; k++) U.svg('circle', { cx: X1(i), cy: H - 3 - (k + 0.5) * py, r, class: k < q ? 'kept' : k < p ? 'lost' : 'none', style: '--i:' + (7 - k + i) }, a); });
+    a.setAttribute('aria-label', 'Flip-flop patterns kept by the head, isolated and fully coupled, for six pairs of runs: ' + A.modes.map(v => v.join(' to ')).join(', ') + '.');
   }
+
+  /* on narrow screens the figure holds words and pictures only: what each word does, and its formula, follow in the text */
+  const MORE = { prod: ['The two Gaussians are multiplied, each with its precision.', post], dec: ['Turns each state into the log-rates of all neurons.'], plus: ['Flow plus input, step after step.'] };
+  [[1, ['pi', 'enc', 'prod']], [2, ['dec', 'lib', 'mem']], [3, ['G', 'inp', 'plus']]].forEach(([i, l]) => {
+    cards[i].firstElementChild.append(mk('dl', 'wv-dl', l.map(id => { const p = PART[id], q = MORE[id] || []; return '<div style="--c:var(--' + p[1] + ')"><dt>' + p[0] + '</dt><dd>' + (q[0] || p[3]) + '</dd><dd class="lm-f">' + (q[1] || p[4]) + '</dd></div>'; }).join('')));
+  });
+  cards[4].firstElementChild.append(mk('dl', 'wv-dl', ['sg', 'sgO'].map(k => '<div style="--c:var(--' + (k === 'sg' ? 'ink' : 'pink-ink') + ')"><dt>' + TXT[k][0] + '</dt><dd>' + TXT[k][2] + '</dd></div>').join('')));
+  box.append(evi);
 
   /* ================================================================ size, steps and scroll */
   const track = $('#wvTrack'), stage = $('#wvStage'), steps = cards;
-  const narrow = () => innerWidth < 1000, short = matchMedia('(max-height:700px)');
+  const narrow = () => innerWidth < 1000;
   let mode = '', trackT = 0, stageH = 1, stepL = 1, tops = [], lock = -1, lockT = 0, pend = -1, pendT = 0;
+  /* the type follows the window; then the texts of the views say where the figure may begin */
+  function type(W, H, wide) {
+    if (!wide) {
+      const c = clamp(Math.min(W / 350, H / 415), 0.88, 1.4), F = { big: 22 * c, word: 17.4 * c, src: 17 * c, wall: Math.max(14.5, 15.5 * c), d: Math.max(13.8, 14.2 * c), f: Math.max(15, 16 * c), cap: Math.max(14, 15 * c), p: 17, top: 0 };
+      for (const k in F) track.style.setProperty('--f-' + k, F[k].toFixed(2) + 'px');
+      return [F, clamp(Math.min(W / 350, H / 430), 0.76, 1.5)];
+    }
+    const s = clamp(Math.min(W / 1184, H / 720), 0.72, 1), c = clamp(Math.min(W / 1184, H / 600), 0.8, 1), F = { big: 35 * c, word: 28 * c, src: 22 * c, wall: 20 * c, d: Math.max(15.5, 17.5 * c), f: Math.max(17, 20 * c), cap: Math.max(16, 18.5 * c), p: Math.max(16, 18.5 * c), top: Math.round(26 * s) };
+    for (const k in F) track.style.setProperty('--f-' + k, F[k].toFixed(2) + 'px');
+    return [F, s];
+  }
   function place() {
     const W = Math.round(box.clientWidth), H = Math.round(box.clientHeight);
     if (W < 40 || H < 40) return;
-    L = narrow() ? slim(W, H, mode === 'flat') : desk(W, H); fig.classList.toggle('low', !!L.low); fig.classList.toggle('bare', !!L.low && W < 1100);
+    const wide = mode === 'pin' || (mode === 'flat' && innerWidth >= 960);
+    track.dataset.flow = wide ? 'h' : 'v';
+    const [F, s] = type(W, H, wide), T = wide && cards.map(c => c.firstElementChild.offsetTop + c.firstElementChild.offsetHeight);
+    L = wide ? desk(W, H, T, F, s) : slim(W, H, F, s); L.dir = wide ? [1, 0] : [0.35, 1]; frames();
     cvT.style.left = cvP.style.left = -L.m + 'px'; cvT.style.width = cvP.style.width = L.W + 2 * L.m + 'px';
     wall.setAttribute('viewBox', '0 0 ' + L.W + ' ' + L.H);
+    BIG.forEach(id => { const e = P[id].e, d = e.style.display; e.style.display = ''; P[id].l.style.setProperty('--g', (P[id].n.querySelector('s').offsetWidth - 2 * 0.36 * F.big + F.big * 0.25).toFixed(1) + 'px'); e.style.display = d; });
     if (!GL) GL = loom(cvT);
     stash.clear(); for (const id of IDS) P[id].res = 0;
+    const E = L.E;
+    for (const [id, r] of [['#evCo', E.co], ['#evMo', E.mo]]) { const e = $(id); e.style.width = r[2].toFixed(1) + 'px'; shift(e, r[0], r[1]); }
+    { const e = $('#evSw'), g = wide ? 0 : E.sw[2]; e.style.setProperty('--gap', 2 * g + 'px'); shift(e, wide ? E.sw[0] - e.offsetWidth : E.sw[0] - g - $('span', e).offsetWidth, E.sw[1] - e.offsetHeight / 2); }
     S.tv = 9; view(S.v, true); ablation(); warm();
-  }
-  /* the row of words is as high as its highest text at this width, so no text ever runs into the picture */
-  let sized = '';
-  function words() {
-    const key = Math.round(fig.clientWidth) + mode + short.matches, tall = mode === 'tall';
-    if (sized === key) return;
-    sized = key;
-    if (tall) { track.style.removeProperty('--say'); return; }
-    const probe = part.cloneNode(false), h = []; probe.removeAttribute('id'); probe.style.cssText = 'visibility:hidden;transition:none;pointer-events:none'; part.parentNode.append(probe);
-    for (const k in TXT) { const t = TXT[k]; probe.innerHTML = '<div><h3>' + t[0] + '</h3>' + (t[1] ? '<p class="lm-f">' + t[1] + '</p>' : '') + (t[3] ? '<p class="lm-v">0</p>' : '') + '</div><div><p>' + t[2] + '</p></div>'; h.push(probe.offsetHeight); }
-    probe.remove();
-    for (const s of cards) h.push(s.firstElementChild.offsetHeight);
-    track.style.setProperty('--say', Math.min(230, Math.max(...h) + 8) + 'px');
   }
   function chapters() { chaps.forEach((b, i) => { b.setAttribute('aria-current', i === S.v ? 'step' : 'false'); }); }
   chaps.forEach((b, i) => b.addEventListener('click', () => {
@@ -988,7 +1069,8 @@ void main(){
   U.onMeasure(() => {
     const m = innerHeight < 600 && innerWidth > innerHeight ? 'flat' : narrow() ? 'tall' : 'pin';
     if (m !== mode) { mode = m; fig.dataset.mode = track.dataset.mode = m; L = null; }
-    fig.classList.toggle('nar', narrow()); words();
+    if (m === 'flat') track.dataset.flow = innerWidth >= 960 ? 'h' : 'v';
+    fig.classList.toggle('nar', narrow());
     trackT = U.docY(track); stageH = stage.offsetHeight; stepL = Math.max(1, (track.offsetHeight - stageH) / 5); tops = steps.slice(0, 5).map(s => U.docY(s));
     if (!L || Math.abs(L.W - box.clientWidth) > 0.6 || Math.abs(L.H - box.clientHeight) > 0.6) place();
   });
@@ -1020,7 +1102,7 @@ void main(){
   part.addEventListener('click', e => { if (e.target.closest('.lm-c')) pick(null); });
   fig.addEventListener('keydown', e => { if (e.key === 'Escape') pick(null); });
   $('input', res).addEventListener('change', e => { S.F = e.target.checked ? 0 : 1; fig.classList.toggle('nores', !!S.F); still('G'); said = null; pick('G'); tell(); });
-  sgOff.addEventListener('change', () => { S.demo = 3; open(sgOff.checked); });
+  sgOn.addEventListener('change', () => { S.demo = 3; open(!sgOn.checked); });
 
   /* ================================================================ start */
   if (U.RM) S.s = 0.7;
@@ -1030,9 +1112,8 @@ void main(){
   /* fonts or pixels are new: paint again without touching a change of view that is under way */
   U.onRedraw(() => {
     if (!L) return;
-    sized = ''; words();
     if (Math.abs(L.W - box.clientWidth) > 0.6 || Math.abs(L.H - box.clientHeight) > 0.6) place();
-    else { stash.clear(); IDS.forEach((id, i) => { const q = P[id]; if (!SZ[id] || !q.res) return; const r = q.res; q.res = 0; if (to[i] || al[i] > 0.02) { q.res = r; still(id); } }); ablation(); warm(); geo = true; }
+    else if (!S.mov) place();
     wake();
   });
   U.measure();

@@ -101,7 +101,6 @@ sub,sup{line-height:0;font-size:.72em}
 .sw input{appearance:none;-webkit-appearance:none;flex:none;width:40px;height:23px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background-color .2s}
 .sw input::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--bg);transition:transform .25s var(--ease)}
 .sw input:checked{background:var(--ink)}
-#sgOff:checked{background:var(--pink)}
 .sw input:checked::after{transform:translateX(17px)}
 input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 .tags{list-style:none;margin:0;padding:0;font-size:14.5px;color:var(--ink2)}
@@ -335,33 +334,28 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 @media (max-width:980px){.explorer{grid-template-columns:minmax(0,1fr)}.tabs{position:static;flex-direction:row;overflow-x:auto;gap:22px;margin:0 -28px;padding:0 28px 8px;scroll-snap-type:x proximity;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs .grp{display:none}.tab{width:auto;flex:0 0 auto;scroll-snap-align:center;padding:11px 0;min-height:44px}.tab span{display:none}.tab[aria-selected="true"]{padding-left:0}}
 @media (max-width:640px){.tabs{margin:0 -20px;padding:0 20px 8px}.plots{grid-template-columns:1fr}.plot canvas{height:290px}.nums{grid-template-columns:1fr 1fr;gap:0 18px}.nums dd{font-size:25px}}
 
-/* the model as one weave: a pinned stage with five views. Its words stand above it on wide screens and below it on narrow ones */
+/* the model as one weave: a pinned stage with five views. Words are computations and stand on the threads, pictures are data */
 .map{--gut:28px;margin:0 0 clamp(44px,5vw,72px)}
-.wv-track{position:relative}
-.wv-stage{display:grid;grid-template-rows:var(--say,112px) minmax(0,1fr) 64px;background:var(--bg)}
+.wv-track{position:relative;--f-big:35px;--f-word:28px;--f-src:22px;--f-wall:20px;--f-d:17.5px;--f-f:20px;--f-cap:18.5px;--f-p:18.5px;--f-top:26px}
+.wv-stage{display:grid;grid-template-rows:minmax(0,1fr) 64px;background:var(--bg)}
 [data-mode="pin"] .wv-stage,[data-mode="pin"] .wv-steps{position:sticky;top:62px;height:calc(100vh - 62px);height:calc(100svh - 62px)}
 .wv-track[data-mode="pin"]{height:calc(490vh - 62px);height:calc(490svh - 62px)}
 [data-mode="pin"] .wv-steps{margin-top:calc(62px - 100vh);margin-top:calc(62px - 100svh)}
-[data-mode="flat"] .wv-stage{height:calc(var(--say,112px) + 500px)}
-[data-mode="flat"] .wv-evi{width:34%}
-[data-mode="flat"] .wv-steps{position:absolute;inset:0}
 .wv-steps{z-index:2;pointer-events:none}
-.loom{position:relative;grid-row:2;min-width:0;min-height:0;margin:-12px calc(0px - var(--gut)) -8px;padding:12px var(--gut) 8px;overflow:hidden}
+.loom{position:relative;grid-row:1;min-width:0;min-height:0;margin:0 calc(0px - var(--gut)) -8px;padding:0 var(--gut) 8px;overflow:hidden}
 #mapBox{position:relative;height:100%}
 .wv-step{position:absolute;inset:0}
-.wv-part{position:absolute;left:0;right:0;top:0}
-.wv-evi{opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s}
-.on>.wv-evi{opacity:1;visibility:visible;transition:opacity .5s ease .5s,visibility 0s .4s}
-.wv-card,.wv-part{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);column-gap:clamp(28px,4vw,56px);align-items:start;padding-top:22px;opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .24s ease,transform .24s ease,visibility .24s}
-.on>.wv-card,.told .wv-part{opacity:1;visibility:visible;transform:none;transition:opacity .42s ease .16s,transform .6s var(--ease) .16s,visibility 0s}
-.told .on>.wv-card{opacity:0;transition:opacity .16s ease}
-.told .wv-part{transition-delay:0s;transition-duration:.2s,.2s,0s}
-.wv-card h3,.wv-part h3{font-size:clamp(25px,2.45vw,32px);font-stretch:114%;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0;text-wrap:balance}
-.wv-card p,.wv-part p{margin:0;font-size:16.5px;line-height:1.5;color:var(--ink2);text-wrap:pretty}
-.wv-part .lm-f{margin-top:7px}
+.wv-card{position:absolute;left:0;top:0;width:38%;padding-top:var(--f-top);opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .24s ease,transform .24s ease,visibility .24s}
+.on>.wv-card{opacity:1;visibility:visible;transform:none;transition:opacity .42s ease .16s,transform .6s var(--ease) .16s,visibility 0s}
+[data-flow="h"] .on>.wv-card{transition-delay:.34s,.34s,0s}
+[data-flow="h"] .on>.wv-card.late{transition-delay:.5s,.5s,0s}
+.wv-card h3{font-size:var(--f-big);font-stretch:114%;font-weight:600;letter-spacing:-.03em;line-height:1.1;margin:0;white-space:nowrap}
+.wv-card p{margin:.62em 0 0;font-size:var(--f-p);line-height:1.46;color:var(--ink2);text-wrap:pretty}
+/* the word of a part travels from the threads into the place of the title */
+[data-flow="h"] .wv-card h3.go-t{opacity:0}
+[data-flow="h"] .wv-card p{text-wrap:balance}
+.wv-card h3.go-t{color:var(--c)}
 .lm-f{font-family:var(--math);font-size:19px!important;line-height:1.3!important;color:var(--ink)!important;white-space:nowrap}
-.wv-part .lm-v:empty{display:none}
-.wv-part .lm-v{margin-top:5px;font-size:15px;line-height:1.35;color:var(--ink);font-variant-numeric:tabular-nums}
 .f sub,.f sup,.lm-f sub,.lm-f sup{font-size:.7em}
 .nb{white-space:nowrap}
 .rs{transition:opacity .3s ease}
@@ -373,112 +367,180 @@ input[type=range]{accent-color:var(--blue);min-height:44px;margin:0}
 .bits{display:inline-flex;gap:3px;margin-left:4px;vertical-align:-1px}
 .bits i{width:11px;height:11px;border-radius:2px;border:1.4px solid var(--ink)}
 .bits i.on{background:var(--ink)}
-.lm-c{display:none}
 .gr{color:var(--pink-ink);font-weight:560}
 .tch{display:none}
 @media (hover:none){.hov{display:none}.tch{display:inline}}
-/* the parts: a picture that opens from its ring, a label beside it */
+/* the parts */
 .wv-t{position:absolute;top:0;left:0;width:100%;height:100%;max-width:none;pointer-events:none}
 .wv-w{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .wv-bar1{fill:none;stroke:var(--ink);stroke-width:3.4;stroke-linecap:round;transition:stroke .3s ease}
 .open .wv-bar1{stroke:var(--pink)}
 .wp{position:absolute;left:0;top:0;width:0;height:0;padding:0;margin:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;appearance:none;-webkit-appearance:none}
 .wp:focus{outline:none}
-.wp-w,.wp-r,.wp-l,.wv-h,.wv-n,.wv-res{position:absolute;left:0;top:0;transform-origin:0 0}
+.wp-w,.wp-r,.wp-l,.wv-res{position:absolute;left:0;top:0;transform-origin:0 0}
 .wp-w{display:block}
 .wp-w canvas{position:absolute;max-width:none;pointer-events:none}
 .wp:focus-visible .wp-w{outline:2px solid var(--c);outline-offset:10px;border-radius:4px}
+.wp:focus-visible .n{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.2em}
 .wp-r{transform-origin:50% 50%;overflow:visible;max-width:none}
 .wp-r .halo{fill:var(--bg)}
 .wp-r .ring{fill:var(--bg);stroke:var(--c);stroke-width:1.7;stroke-opacity:var(--d,1);vector-effect:non-scaling-stroke;transition:fill .2s ease}
-.wp-r .op,.wp-l .n,.wp-l .f{opacity:var(--d,1)}
-.wp-r .op{fill:none;stroke:var(--c);stroke-width:1.9;stroke-linecap:round}
-.wp-r text.op{fill:var(--c);stroke:none;font-family:var(--math);font-style:italic;font-size:22px;text-anchor:middle}
+.wp-r .op{fill:none;stroke:var(--c);stroke-width:2.1;stroke-linecap:round;opacity:var(--d,1)}
 .wp:hover .ring,.wp.sel .ring{fill:color-mix(in srgb,var(--c) 12%,var(--bg))}
-.wp-l{white-space:nowrap;font-size:15px;font-weight:600;font-stretch:104%;line-height:1.25;letter-spacing:-.005em;color:var(--ink);transition:opacity .4s ease}
-.wp-l .n .m{font-weight:400;font-size:1.16em}
-.wp-l em{font-style:normal;font-weight:560;color:var(--pink-ink)}
-.wp-l .f{display:none;margin-top:3px;font-family:var(--math);font-weight:400;font-size:17px;letter-spacing:0;color:var(--ink2)}
-.wp-l.ff .f{display:block}
-.wp-l.two{width:min-content;white-space:normal;line-height:1.18}
-.wp-l.no,.wv-h.no,.wv-n.no,.wv-res.no{opacity:0;visibility:hidden}
-.go .wp-l,.go .wv-h,.go .wv-n,.go .wv-res{opacity:0;transition:opacity .16s ease}
-.wv-h{margin:0;white-space:nowrap;transition:opacity .4s ease}
-.wv-h b{display:block;font-size:22px;font-weight:600;font-stretch:114%;letter-spacing:-.026em;line-height:1.2;color:var(--c)}
-.wv-h span{display:block;font-size:15px;line-height:1.35;color:var(--ink2);transition:color .3s ease}
-.wv-h.hit span{color:var(--pink-ink);font-weight:560}
-.wv-n{font-size:14.5px;line-height:1.35;color:var(--ink2);white-space:nowrap;pointer-events:none;transition:opacity .4s ease}
-.wv-res{min-height:30px;gap:8px;font-size:14.5px;font-weight:500;color:var(--ink2);transition:opacity .4s ease}
+/* the words: .n stands on the threads and covers them with the colour of the page, .x hangs below */
+.wp-l{--ax:0%;width:0;height:0;white-space:nowrap;letter-spacing:-.005em;transition:opacity .4s ease}
+.wp-l.c{--ax:-50%;text-align:center}.wp-l.r{--ax:-100%;text-align:right}
+.wp-l .n,.wp-l .x{position:absolute;left:0;top:0;display:block;transform:translate(var(--ax),0)}
+.wp-l .n i,.wp-l .x>span{font-style:inherit;opacity:var(--d,1)}
+.wp-l .m{font-style:italic!important;opacity:1!important}
+/* the light that runs along the threads runs on through the letters */
+@supports ((background-clip:text) or (-webkit-background-clip:text)){.lit .n i:not(.m){background-image:var(--li);background-size:var(--lw) 100%;background-repeat:no-repeat;background-color:var(--c);-webkit-background-clip:text;background-clip:text;color:transparent}}
+.wp-l .x>span{display:block}
+.k-word .n,.k-src .n,.k-big s{color:var(--c);font-weight:600;font-stretch:114%;letter-spacing:-.028em;line-height:1.12;background:var(--bg);padding:0 .36em;margin:0 -.36em}
+.k-word .n,.k-src .n{transform:translate(var(--ax),-50%);padding-top:var(--py,3px);padding-bottom:var(--py,3px)}
+.k-word .n{font-size:var(--f-word)}
+.k-src .n{font-size:var(--f-src)}
+.k-word .x{top:var(--ty,calc(var(--f-word)*.56 + 5px))}
+.k-word .d{width:var(--w,250px);white-space:normal;font-size:var(--f-d);line-height:1.38;color:var(--ink2);text-wrap:pretty}
+.wp-l .f{width:var(--wf,var(--w,250px));white-space:normal;margin-top:.34em;font-family:var(--math);font-size:var(--f-f);line-height:1.34;letter-spacing:0;color:var(--ink)}
+.k-cap .n,.k-wall .n{font-size:var(--f-cap);font-weight:600;font-stretch:104%;line-height:1.3;color:var(--ink)}
+.k-wall .n{font-size:var(--f-wall);transform:translate(var(--ax),-50%)}
+.k-word .n .m,.k-cap .n .m{font-weight:400;font-size:1.12em}
+.k-big{font-size:var(--f-big)}
+/* the two halves of a big word: beside each other as a title, one above the other on the threads. They swap across first, then up */
+.k-big b{position:absolute;left:0;top:0;font-weight:inherit;transition:transform .34s cubic-bezier(.3,0,.2,1)}
+.k-big b+b{transition-delay:.16s}
+.k-big s{display:block;text-decoration:none;transition:transform .34s cubic-bezier(.3,0,.2,1) .16s}
+.k-big b+b s{transition-delay:0s}
+.k-big b:first-child s{transform:translateY(-97.5%);box-shadow:0 1.5px 0 var(--bg)}.k-big b+b s{transform:translateY(-2.5%)}
+.k-big.one b,.k-big.one b+b{transition-delay:0s}
+.k-big.one b+b{transform:translateX(var(--g,5em))}
+.k-big.one b:first-child s,.k-big.one b+b s{transform:translateY(-50%);background:none;box-shadow:none;transition-delay:.12s}
+.k-big.c b:first-child s{transform:translate(-50%,-97.5%)}.k-big.c b+b s{transform:translate(-50%,-2.5%)}
+.k-big.cut b,.k-big.cut s{transition:none!important}
+.k-big .x{top:calc(1.12em + 6px);font-size:var(--f-big)}
+.k-big .d{font-size:var(--f-d);line-height:1.34;color:var(--ink2);width:11.6em;white-space:normal;transition:color .3s ease,opacity .3s ease}
+.k-big.mute .x{opacity:0;visibility:hidden}
+.k-big.hit .d{color:var(--pink-ink);font-weight:560}
+.wp-l.no,.wv-res.no{opacity:0;visibility:hidden}
+.go .wp-l:not(.k-big),.go .k-big .x,.go .wv-res{opacity:0;transition:opacity .16s ease}
+.wv-res{min-height:30px;gap:8px;font-size:var(--f-d);font-weight:500;color:var(--ink2);transition:opacity .4s ease;white-space:nowrap}
 .wv-res input{width:32px;height:19px}
 .wv-res input::after{top:3px;left:3px;width:13px;height:13px}
 .wv-res input:checked{background:var(--green)}
 .wv-res input:checked::after{transform:translateX(13px)}
-.low [data-v="0"] .wv-h{display:flex;align-items:baseline;gap:9px}
-.low [data-v="0"] .wv-h span{font-size:14px}
-.bare [data-v="0"] .wv-h span{display:none}
-.nar .wp-l{font-size:13.5px}
-.nar .wv-h b{font-size:16px}
-.nar .wv-h span{display:none;font-size:13.5px;line-height:1.25;white-space:normal;max-width:142px}
-.nar [data-v="4"] .wv-h span{display:block}
-.nar .wv-res{font-size:13.5px;min-height:28px}
-.nar .wv-bar1{stroke-width:2.8}
 /* chapters and time */
-.wv-bar{grid-row:3;display:flex;align-items:center;gap:clamp(20px,4vw,56px)}
+.wv-bar{grid-row:2;display:flex;align-items:center;gap:clamp(20px,4vw,56px);position:relative;z-index:3}
 .wv-ch{flex:1;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.wv-ch button{appearance:none;-webkit-appearance:none;border:0;border-top:2px solid var(--line);background:none;padding:9px 0 8px;margin:0;font:inherit;font-size:14.5px;font-weight:560;text-align:left;color:var(--ink3);white-space:nowrap;cursor:pointer;transition:color .25s ease,border-color .25s ease}
+.wv-ch button{appearance:none;-webkit-appearance:none;border:0;border-top:2px solid var(--line);background:none;padding:9px 0 8px;margin:0;font:inherit;font-size:15.5px;font-weight:560;text-align:left;color:var(--ink3);white-space:nowrap;cursor:pointer;transition:color .25s ease,border-color .25s ease}
 .wv-ch button:hover{color:var(--ink)}
 .wv-ch button[aria-current="step"]{color:var(--ink);border-top-color:var(--c,var(--ink))}
 .lm-run{display:flex;align-items:center;gap:12px}
 .lm-run input{width:clamp(110px,14vw,180px);accent-color:var(--ink)}
-.lm-ms{order:-1;min-width:9em;text-align:right;font-size:14.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.lm-ms{order:-1;min-width:9em;text-align:right;font-size:15px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .pp{flex:none;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0;transition:border-color .2s}
 .pp:hover{border-color:var(--ink)}
 .pp svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pp .b{display:none;fill:currentColor;stroke-width:1.2}
 .pp.off .a{display:none}.pp.off .b{display:block}
 @media (max-width:640px){.map{--gut:20px}}
-/* the ablation beside the last view */
-.wv-evi{position:absolute;left:0;top:var(--say,112px);width:31%;height:calc(100% - var(--say,112px) - 64px);display:flex;flex-direction:column;justify-content:center;gap:18px;pointer-events:auto}
-.wv-sw{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}.wv-sw .sw{margin-right:auto}.wv-sw .key{margin:0;font-size:14.5px;font-weight:460;color:var(--ink2)}
-.wv-sw .sw input:checked{background:var(--pink)}
-.wv-evi svg{display:block;width:100%;overflow:visible}
-.wv-evi text{font-family:var(--sans);font-size:14.5px}
-.wv-evi .cou{opacity:.24;transition:opacity .4s ease}
-.wv-evi .iso{transition:opacity .4s ease}
-.wv-evi.on .cou{opacity:1}
-.wv-evi.on .iso{opacity:.34}
-/* narrow screens: the picture stays on top, its words pass below */
-[data-mode="tall"] .wv-stage{position:sticky;top:62px;z-index:3;height:62vh;height:62svh;min-height:350px;max-height:640px;grid-template-rows:minmax(0,1fr) 50px}
-[data-mode="tall"] .wv-stage::after{content:"";position:absolute;left:calc(0px - var(--gut));right:calc(0px - var(--gut));top:100%;height:26px;background:linear-gradient(var(--bg),rgba(252,252,253,0));pointer-events:none}
-[data-mode="tall"] .loom{grid-row:1;margin-top:0;padding-top:6px}
-[data-mode="tall"] .wv-bar{grid-row:2}
+/* the part under the pointer: a card beside it */
+.wv-part{position:absolute;left:0;top:0;width:clamp(300px,30vw,344px);padding:16px 19px 17px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 46px -14px rgba(20,22,50,.26);opacity:0;visibility:hidden;transition:opacity .14s ease,visibility .14s;z-index:4}
+.told .wv-part{opacity:1;visibility:visible;transition:opacity .2s ease,visibility 0s}
+.wv-part h3{font-size:20px;font-stretch:112%;font-weight:600;letter-spacing:-.02em;line-height:1.2;margin:0}
+.wv-part p{margin:7px 0 0;font-size:16px;line-height:1.46;color:var(--ink2);text-wrap:pretty}
+.wv-part .lm-f{white-space:normal}
+.wv-part .lm-v:empty{display:none}
+.wv-part .lm-v{font-size:15.5px;line-height:1.35;color:var(--ink);font-variant-numeric:tabular-nums}
+.lm-c{display:none}
+/* the last view: a switch at the gate, and what the paper measured at the ends of the branches */
+.wv-evi{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .24s ease,visibility .24s}
+.wv-evi{pointer-events:none}
+.wv-evi.show{opacity:1;visibility:visible;transition:opacity .5s ease .5s,visibility 0s .4s}
+.wv-ev{position:absolute;left:0;top:0;margin:0}
+.wv-ev svg{display:block;width:100%;overflow:visible}
+.wv-ev p{margin:10px 0 0;font-size:var(--f-cap);font-weight:600;font-stretch:104%;line-height:1.3;color:var(--ink);text-align:center}
+.wv-ev text{font-family:var(--sans);font-size:15px;fill:var(--ink2);font-variant-numeric:tabular-nums}
+.wv-ev .gl{stroke:var(--line2);stroke-width:1}
+.wv-ev .gl.zero{stroke:var(--blue);stroke-width:2.4}
+.wv-ev .cou rect{fill:var(--pink);opacity:.16;transition:opacity .4s ease calc(var(--i)*35ms)}
+.wv-ev .kept,.wv-ev .lost{fill:var(--green);transition:fill .35s ease calc(var(--i)*30ms),fill-opacity .35s ease calc(var(--i)*30ms),stroke .35s ease calc(var(--i)*30ms)}
+.wv-ev .lost{stroke:transparent;stroke-width:1.8}
+.wv-ev .none{fill:none;stroke:var(--line);stroke-width:1.6}
+.wv-evi.on .cou rect{opacity:.92}
+.wv-evi.on .lost{fill:var(--pink);fill-opacity:.1;stroke:var(--pink)}
+.wv-sw{position:absolute;left:0;top:0;pointer-events:auto}
+.wv-sw span{display:grid}
+.wv-sw b{grid-area:1/1;font-weight:inherit;transition:opacity .22s ease}
+.wv-sw b+b,.wv-evi.on .wv-sw b:first-child{opacity:0}
+.wv-evi.on .wv-sw b+b{opacity:1;color:var(--pink-ink)}
+.wv-ev p span+span{display:none}
+.wv-sw .sw{font-size:var(--f-wall);font-weight:600;font-stretch:104%;gap:12px;white-space:nowrap;min-height:44px}
+.wv-sw .sw input{width:46px;height:27px;background:var(--pink)}
+.wv-sw .sw input::after{width:21px;height:21px}
+.wv-sw .sw input:checked{background:var(--ink)}
+.wv-sw .sw input:checked::after{transform:translateX(19px)}
+.wv-dl{display:none}
+/* narrow screens: words sit in the middle of threads that run down */
+[data-flow="v"] .wv-bar1{stroke-width:2.8}
+[data-flow="v"] .k-word .n,[data-flow="v"] .k-src .n{--py:5px;padding-left:.3em;padding-right:.3em}
+[data-flow="v"] .k-word .x{left:var(--fx,0)}
+[data-flow="v"] .k-wall .n{background:var(--bg);padding:2px .5em}
+[data-flow="v"] .k-wall.r .n{padding:0}
+[data-flow="v"] .k-big s{padding:0 .28em;margin:0}
+[data-flow="v"] .k-big b:first-child s{padding-top:4px}
+[data-flow="v"] .k-big b+b s{padding-bottom:5px}
+[data-flow="v"] .k-big .x{top:calc(1.12em + 3px);padding:0 0 6px;background:var(--bg);text-align:center}
+[data-flow="v"] .k-big .d{width:var(--w,8em)}
+[data-flow="v"] .wv-ev text{font-size:12.5px}
+[data-flow="v"] .wv-ev p{margin-top:5px}
+[data-flow="v"] .wv-ev p span{display:none}
+[data-flow="v"] .wv-ev p span+span{display:inline}
+[data-flow="v"] .wv-sw .sw{flex-direction:row-reverse;gap:var(--gap)}
+[data-flow="v"] .wv-sw .sw input{width:42px;height:25px}
+[data-flow="v"] .wv-sw .sw input::after{width:19px;height:19px}
+[data-flow="v"] .wv-sw .sw input:checked::after{transform:translateX(17px)}
+[data-flow="v"] .wv-dl{display:block;margin:20px 0 0}
+.wv-dl div{padding:13px 0 14px;border-top:1px solid var(--line2)}
+.wv-dl dt{font-size:18px;font-weight:600;font-stretch:112%;letter-spacing:-.022em;line-height:1.25;color:var(--c)}
+.wv-dl dd{margin:3px 0 0;font-size:16.5px;line-height:1.45;color:var(--ink2);text-wrap:pretty}
+.wv-dl dd.lm-f{margin-top:7px;font-size:18px!important;line-height:1.45!important;white-space:normal}
+.wv-dl dt .m{font-family:var(--math);font-style:italic;font-weight:400;font-size:1.1em}
+/* a phone or a tablet held upright: the figure stays in view and the text scrolls below it */
+[data-mode="tall"] .wv-stage{position:sticky;top:62px;z-index:3;height:66vh;height:66svh;min-height:350px;max-height:720px;grid-template-rows:minmax(0,1fr) 48px;box-shadow:-10px 0 0 var(--bg),10px 0 0 var(--bg)}
+[data-mode="tall"] .wv-stage::after{content:"";position:absolute;left:calc(0px - var(--gut));right:calc(0px - var(--gut));top:100%;height:24px;background:linear-gradient(var(--bg),rgba(252,252,253,0));pointer-events:none}
+[data-mode="tall"] .loom{padding-top:8px}
+[data-mode="tall"] .wv-steps{pointer-events:auto}
+[data-mode="tall"] .wv-step{position:static;min-height:62vh;min-height:62svh;padding:28px 0 34px}
+[data-mode="tall"] .wv-step:nth-child(5){min-height:0}
+[data-mode="tall"] .wv-card{position:static;width:auto;max-width:620px;padding:0;opacity:1;visibility:visible;transform:none}
+[data-mode="tall"] .wv-card h3{font-size:27px}
+[data-mode="tall"] .wv-card p{font-size:17px;line-height:1.5}
+.mo [data-mode="tall"] .wv-card{opacity:.3;transition:opacity .4s ease}
+.mo [data-mode="tall"] .on>.wv-card{opacity:1}
 .nar .wv-bar{gap:14px}
 .nar .wv-ch{gap:6px}
 .nar .wv-ch button{height:44px;padding:0;border-top:0;font-size:0;position:relative}
 .nar .wv-ch button::before{content:"";position:absolute;left:0;right:0;top:50%;height:3px;margin-top:-1.5px;border-radius:2px;background:var(--line);transition:background-color .25s ease}
 .nar .wv-ch button[aria-current="step"]::before{background:var(--c,var(--ink))}
 .nar .lm-run input,.nar .lm-ms{display:none}
-[data-mode="tall"] .wv-step{position:static;min-height:66vh;min-height:66svh;padding:30px 0 34px}
-[data-mode="tall"] .wv-step:nth-child(5){min-height:0}
-[data-mode="tall"] .wv-card{display:block;padding:0;opacity:1;visibility:visible;transform:none;max-width:620px;pointer-events:auto}
-[data-mode="tall"] .wv-card h3{margin-bottom:10px;font-size:26px}
-.mo [data-mode="tall"] .wv-card{opacity:.3;transition:opacity .4s ease}
-.mo [data-mode="tall"] .on>.wv-card{opacity:1}
-[data-mode="tall"] .wv-evi{position:static;width:100%;max-width:620px;height:auto;margin-top:22px;opacity:1;visibility:visible}
-[data-mode="tall"] .wv-part{position:fixed;z-index:30;left:max(12px,calc(50vw - 280px));right:max(12px,calc(50vw - 280px));top:auto;bottom:max(12px,env(safe-area-inset-bottom));display:block;padding:16px 18px 18px;border-radius:18px;background:var(--bg);border:1px solid var(--line);box-shadow:0 18px 50px -12px rgba(20,22,50,.28);pointer-events:auto}
-[data-mode="tall"] .wv-part h3{font-size:20px;padding-right:40px}
-[data-mode="tall"] .wv-part p{font-size:15px;line-height:1.48;margin-top:7px}
-[data-mode="tall"] .lm-f{font-size:16.5px!important;white-space:normal}
-[data-mode="tall"] .lm-c{display:grid;place-items:center;position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;color:var(--ink2);cursor:pointer}
-@media (max-height:700px){
-  [data-mode="pin"] .wv-stage{grid-template-rows:var(--say,112px) minmax(0,1fr) 54px}
-  [data-mode="pin"] .wv-evi{height:calc(100% - var(--say,112px) - 54px)}
-  [data-mode="pin"] .wv-card,[data-mode="pin"] .wv-part{padding-top:15px}
-  [data-mode="pin"] .wv-card p,[data-mode="pin"] .wv-part p{font-size:15.5px;line-height:1.46}
-  [data-mode="tall"] .wv-part{padding:12px 16px 14px}
-  [data-mode="tall"] .wv-part h3{font-size:18px}
-  [data-mode="tall"] .wv-part p{font-size:14.5px;line-height:1.42;margin-top:5px}
-}
+[data-mode="tall"] .wv-part{position:fixed;z-index:30;left:max(12px,calc(50vw - 280px));right:max(12px,calc(50vw - 280px));top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto;box-shadow:0 18px 50px -12px rgba(20,22,50,.28);pointer-events:auto}
+[data-flow="v"] .wv-part h3{padding-right:40px}
+[data-mode="tall"] .wv-part{padding:14px 18px 15px}
+[data-mode="tall"] .wv-part p{font-size:15.5px;line-height:1.43;margin-top:5px}
+[data-flow="v"] .wv-part .lm-f{font-size:17.5px!important}
+[data-flow="v"] .lm-c{display:grid;place-items:center;position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;background:none;color:var(--ink2);cursor:pointer}
+/* a low window, or a phone on its side: the figure is part of the page and the chapters change it */
+[data-mode="flat"] .wv-stage{height:624px}
+[data-mode="flat"] .wv-steps{position:absolute;inset:0 0 64px}
+[data-mode="flat"][data-flow="v"] .wv-stage{height:500px;grid-template-rows:minmax(0,1fr) 52px}
+[data-mode="flat"][data-flow="v"] .wv-steps{right:auto;bottom:52px;width:40%}
+[data-mode="flat"][data-flow="v"] .loom{margin-left:44%;padding-left:0;padding-top:8px}
+[data-mode="flat"][data-flow="v"] .wv-card{width:100%;padding-top:10px}
+[data-mode="flat"][data-flow="v"] .wv-card h3{font-size:24px;white-space:normal}
+[data-mode="flat"][data-flow="v"] .wv-dl{display:none}
+[data-mode="flat"][data-flow="v"] .wv-part{width:100%;pointer-events:auto}
+@media (max-height:620px){[data-mode="tall"] .wv-part .lm-f{display:none}[data-mode="tall"] .wv-part{padding:12px 16px 13px}[data-mode="tall"] .wv-part p{font-size:15px;line-height:1.42;margin-top:5px}}
 .lm-c svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
 .lm-cap{max-width:830px;margin:22px 0 0;font-size:15px;line-height:1.55;color:var(--ink2)}
 .key{display:inline-flex;align-items:center;gap:7px;margin-right:14px;color:var(--ink);font-weight:540;white-space:nowrap}
@@ -913,17 +975,17 @@ body:not(.mo) .cd-replay{display:none}
           </div>
         </div>
         <div class="wv-steps" id="wvSteps">
-          <div class="wv-step on"><div class="wv-card"><h3>Every thread is a number</h3><p>Read it from left to right: spikes become one latent path, and two branches use it. Each thread is one neuron, latent dimension or input, darker where its value is larger. All values come from trained models. <span class="hov">Point at</span><span class="tch">Tap</span> a part to see what it computes.</p></div></div>
-          <div class="wv-step"><div class="wv-card"><h3>The spikes are read twice</h3><p>The retrieval prior asks which known condition the spikes resemble. The encoder reads them forward and backward in time. Each gives a Gaussian for every state, and the product of the two is the latent path.</p></div></div>
-          <div class="wv-step"><div class="wv-card"><h3>Rates are checked against memory</h3><p>A decoder turns each state into the rates of all 65 neurons. An episodic memory corrects the 16 held-out ones with errors made at similar moments in training, and a library of condition averages is blended in. The dynamics stay as they are.</p></div></div>
-          <div class="wv-step"><div class="wv-card"><h3>The flow is separated from its input</h3><p>The head learns where the state goes by itself, <i class="m">G</i>, and what pushes it from outside, <i class="m">&ucirc;</i>. Recordings offer no ground truth for either, so this trial comes from a simulated network that stores three bits.</p></div></div>
-          <div class="wv-step"><div class="wv-card"><h3>Nothing flows back</h3><p>The likelihood of the spikes trains the head alone. Its <span class="gr">gradients</span> stop at the gate, so the backbone and every prediction stay identical to the last bit. Couple the parts, and both get worse.</p></div>
-            <div class="wv-evi" id="wvEvi"><div class="wv-sw"><label class="sw"><input type="checkbox" id="sgOff"><span>Couple the parts</span></label><span class="key"><i style="--c:var(--green)"></i>isolated</span><span class="key"><i style="--c:var(--pink)"></i>coupled</span></div><svg id="ablModes" role="img"></svg><svg id="ablCo" role="img"></svg></div></div>
+          <div class="wv-step on"><div class="wv-card"><h3>Read it like a sentence</h3><p>Words are computations, pictures are data, and every thread carries one number of a trained model. <span class="hov">Point at</span><span class="tch">Tap</span> any part to see what it does.</p></div></div>
+          <div class="wv-step"><div class="wv-card late"><h3 class="go-t" style="--c:var(--violet)">Shared backbone</h3><p>It reads the spikes twice. Each reading gives a Gaussian for every state, and the product of the two is the latent path.</p></div></div>
+          <div class="wv-step"><div class="wv-card late"><h3 class="go-t" style="--c:var(--blue)">Retrieval readout</h3><p>It turns the path into the rates of 65 neurons. Two memories of the training data refine them, and the dynamics stay as they are.</p></div></div>
+          <div class="wv-step"><div class="wv-card late"><h3 class="go-t" style="--c:var(--green)">Generative head</h3><p>It separates the flow from its input. Recordings offer no ground truth for either, so this trial comes from a simulated network that stores three bits.</p></div></div>
+          <div class="wv-step"><div class="wv-card"><h3>Nothing flows back</h3><p>The likelihood of the spikes trains the head alone. Its <span class="gr">gradients</span> stop at the gate, so no prediction changes by a single bit. Full coupling lets them pass and ties the rollout to the latent path. Both branches pay for it.</p></div>
+            <div class="wv-evi" id="wvEvi"><div class="wv-sw" id="evSw"><label class="sw"><input type="checkbox" role="switch" id="sgOn" checked aria-label="Stop-gradient. Off: full coupling"><span><b>Stop-gradient</b><b>Full coupling</b></span></label></div><figure class="wv-ev" id="evCo"><svg id="ablCo" role="img"></svg><p><span>Δ backbone co-bps, 8 pairs</span><span>Δ backbone co-bps</span></p></figure><figure class="wv-ev" id="evMo"><svg id="ablModes" role="img"></svg><p><span>Patterns kept, 6 pairs</span><span>Patterns kept</span></p></figure></div></div>
           <div class="wv-part" id="wvPart"></div>
         </div>
       </div>
-      <p class="lm-cap">All values belong to one validation trial of each model. The backbone and the prediction run on a reach recorded in area 2, the identification on a simulated three-bit flip-flop: two models of one architecture. Recordings offer no ground truth for dynamics and inputs, so the paper&rsquo;s runs on recordings train no head.</p>
-      <figcaption class="sr">Diagram of DLD, drawn with the values of two trained models. Threads run from the held-in spikes into a retrieval prior over condition averages and into a bidirectional GRU encoder; a product of the two Gaussians gives the latent path. In the upper branch the decoder turns the path into rates, an episodic memory corrects the held-out neurons, and library fusion with weight w gives the predicted rates. In the lower branch, behind a stop-gradient, the dynamics G and the inputs inferred from the encoder&rsquo;s features and the count innovations give a rollout, which the frozen decoder turns into the rates of a Poisson likelihood. Five views show the whole model, the backbone, the prediction, the identification and the gate. In the last one a switch removes the stop-gradient: in the paper&rsquo;s paired runs the head then keeps 1 to 4 instead of 6 to 8 of the eight flip-flop patterns, and co-bps falls in all eight runs.</figcaption>
+      <p class="lm-cap">Threads and pictures show one validation trial of each model. The backbone and the prediction run on a reach recorded in area 2, the identification on a simulated three-bit flip-flop: two models of one architecture. Recordings offer no ground truth for dynamics and inputs, so the paper&rsquo;s runs on recordings train no head. The bars and dots of the last view compare fully coupled with isolated runs of the same seed.</p>
+      <figcaption class="sr">Diagram of DLD, drawn with the values of two trained models. Threads run from the held-in spikes into a retrieval prior over condition averages and into a bidirectional GRU encoder; a product of the two Gaussians gives the latent path. In the upper branch the decoder turns the path into rates, an episodic memory corrects the held-out neurons, and library fusion with weight w gives the predicted rates. In the lower branch, behind a stop-gradient, the dynamics G and the inputs inferred from the encoder&rsquo;s features and the count innovations give a rollout, which the frozen decoder turns into the rates of a Poisson likelihood. Five views show the whole model, the backbone, the prediction, the identification and the gate. In the last one a switch replaces the stop-gradient by full coupling, in which gradients reach the backbone and a consistency term ties the rollout to the latent path: in the paper&rsquo;s paired runs the backbone&rsquo;s co-bps falls in all eight pairs, and the head keeps 1 to 4 instead of 6 to 8 of the eight flip-flop patterns.</figcaption>
     </figure>
     <div class="parts">
       <article class="part pv">
@@ -1117,6 +1179,6 @@ body:not(.mo) .cd-replay{display:none}
 <script src="cube.js?v=20261222d" fetchpriority="low"></script>
 <script src="results.js?v=20261222d" fetchpriority="low"></script>
 <script src="loom.js?v=20261222f" fetchpriority="low"></script>
-<script src="method.js?v=20261222f" fetchpriority="low"></script>
+<script src="method.js?v=20261222g" fetchpriority="low"></script>
 </body>
 </html>
